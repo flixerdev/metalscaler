@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="254" viewBox="0 0 1120 254" role="img">
+<title>Proposed D3D11 reconstruction path — unverified</title>
+<rect width="1120" height="254" rx="18" fill="#16171E"/>
+<g font-family="Helvetica Neue,Helvetica,Arial,sans-serif" fill="#F4F5FA">
+<text x="44" y="58" font-size="29" font-weight="600">Proposed rendering path</text>
+<text x="1076" y="56" text-anchor="end" fill="#ADAFFF" font-size="19">Pending runtime validation</text>
+<path d="M44 86H1076" stroke="#393B48"/>
+<g stroke="#ADAFFF" fill="none" stroke-width="2">
+<path d="M60 131H861" stroke-dasharray="5 6" opacity=".6"/>
+<path d="M265 125l7 6-7 6m272-12 7 6-7 6m272-12 7 6-7 6"/>
+<g fill="#16171E"><circle cx="53" cy="131" r="8"/><circle cx="325" cy="131" r="8"/><circle cx="597" cy="131" r="8"/><circle cx="869" cy="131" r="8"/></g>
+</g>
+<g font-size="23" font-weight="600"><text x="44" y="179">D3D11 frame</text><text x="316" y="179">ReShade add-on</text><text x="588" y="179">D3DMetal</text><text x="860" y="179">MetalFX</text></g>
+<g font-size="18" fill="#B3B7C9"><text x="44" y="212">Color, depth and motion</text><text x="316" y="212">Submit an NGX request</text><text x="588" y="212">Map frame resources</text><text x="860" y="212">Reconstruct the image</text></g>
+</g></svg>

@@ -5,9 +5,9 @@
 
 # MetalScaler
 
-MetalScaler investigates how Windows games running through Wine and CrossOver on macOS could use MetalFX for image reconstruction. The first question is where a Direct3D 11 renderer exposes the textures and timing information a temporal scaler needs.
+MetalScaler explores temporal image reconstruction for Direct3D 11 games running on macOS through Wine and CrossOver. The initial goal is to determine whether MetalFX can use the game’s color, depth and motion data before presentation.
 
-**Research status** — The public code builds a small C++20 library that reports a version string. There is no released app or live frame processing yet. Game compatibility and performance remain unverified.
+**Research stage.** The repository contains technical findings and a minimal C++20 library. Live rendering, game compatibility and performance remain unverified.
 
 [Where to contribute](#where-to-contribute) · [Backend research](#backend-and-api-research) · [Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
 
@@ -53,6 +53,9 @@ A spatial scaler can operate on one color image. A temporal scaler also needs da
 
 The first decision is where to integrate. A swapchain exposes the image headed for presentation. An engine’s upscaler call can expose earlier inputs, including motion vectors and depth. The distinction determines which experiments are possible.
 
+<details>
+<summary>Explore backend implementations, configuration and texture requirements</summary>
+
 ### DXMT and spatial scaling
 
 [DXMT](https://github.com/3Shain/dxmt) translates Direct3D 10 and 11 to Metal. Its [swapchain implementation](https://github.com/3Shain/dxmt/blob/main/src/d3d11/d3d11_swapchain.cpp) already includes a MetalFX spatial path. The [customization guide](https://github.com/3Shain/dxmt/blob/main/docs/CUSTOMIZATION.md) describes two separate controls.
@@ -91,7 +94,13 @@ For a standalone [MetalFX](https://developer.apple.com/documentation/metalfx) ex
 
 These projects are independent of MetalScaler. See the [prior-art review](docs/research.md) for additional sources and implementation constraints.
 
+</details>
+
 ## Assassin’s Creed Odyssey case study
+
+The proposed experiment starts at native resolution to isolate temporal reconstruction. If that works, the next step is to lower the game’s render scale and compare the reconstructed image with the native baseline.
+
+![Proposed, unverified path from D3D11 frame inputs through an NGX request and D3DMetal to MetalFX.](assets/proposed-path.svg)
 
 The [static analysis of the ReShade add-on](docs/phase-1-ac-odyssey-static-analysis.md) maps registered callbacks, traces the lookup of `NVSDK_NGX_D3D11_Init_ProjectID`, and identifies parameter writes for color, output, depth, motion, jitter and reset. Those findings describe the add-on binary. They leave three runtime questions open.
 
@@ -112,7 +121,7 @@ The [first milestone](docs/decisions/0001-scope-and-first-milestone.md) is to ch
 
 ## Where to contribute
 
-A focused observation can settle a design question before anyone writes a new backend. These are the most useful contributions right now.
+The following questions guide the next round of experiments. Reproducible findings are welcome, including failed attempts.
 
 | Area | Open question | Useful evidence |
 | --- | --- | --- |
