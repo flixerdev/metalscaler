@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 390" role="img" aria-labelledby="t d">
+<title id="t">Graphics enhancement input requirements</title>
+<desc id="d">Three cards compare spatial scaling using a color frame, temporal scaling using color plus depth and motion/history data, and frame interpolation using consecutive frames plus motion information and careful presentation scheduling.</desc>
+<rect width="1000" height="390" rx="24" fill="#101827"/>
+<text x="48" y="55" fill="#F4F7FF" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="24" font-weight="700">More capability needs more frame information</text>
+<text x="48" y="83" fill="#A9B6CA" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="14">Conceptual input map · exact requirements depend on the API and integration</text>
+<g font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif">
+<rect x="48" y="118" width="286" height="208" rx="17" fill="#1C2940" stroke="#65E5D2" stroke-width="2"/>
+<text x="72" y="155" fill="#65E5D2" font-size="13" font-weight="700" letter-spacing="1">FIRST PROTOTYPE</text>
+<text x="72" y="188" fill="#F4F7FF" font-size="20" font-weight="700">Spatial scaling</text>
+<rect x="72" y="211" width="39" height="28" rx="5" fill="#718DFF"/><text x="126" y="231" fill="#E5ECF7" font-size="14">Color image</text>
+<text x="72" y="276" fill="#A9B6CA" font-size="13">Lowest integration burden</text>
+<text x="72" y="298" fill="#A9B6CA" font-size="13">Does not reconstruct motion history</text>
+<rect x="357" y="118" width="286" height="208" rx="17" fill="#1C2940" stroke="#34445E"/>
+<text x="381" y="155" fill="#9CB2FF" font-size="13" font-weight="700" letter-spacing="1">LATER RESEARCH</text>
+<text x="381" y="188" fill="#F4F7FF" font-size="20" font-weight="700">Temporal scaling</text>
+<rect x="381" y="211" width="39" height="28" rx="5" fill="#718DFF"/><text x="435" y="231" fill="#E5ECF7" font-size="14">Color image</text>
+<rect x="381" y="248" width="39" height="28" rx="5" fill="#65E5D2"/><text x="435" y="268" fill="#E5ECF7" font-size="14">Depth + motion/history*</text>
+<text x="381" y="303" fill="#A9B6CA" font-size="12">*Specific inputs vary by API</text>
+<rect x="666" y="118" width="286" height="208" rx="17" fill="#1C2940" stroke="#34445E"/>
+<text x="690" y="155" fill="#9CB2FF" font-size="13" font-weight="700" letter-spacing="1">MOST AMBITIOUS</text>
+<text x="690" y="188" fill="#F4F7FF" font-size="20" font-weight="700">Frame interpolation</text>
+<rect x="690" y="211" width="39" height="28" rx="5" fill="#718DFF"/><text x="744" y="231" fill="#E5ECF7" font-size="14">Consecutive frames</text>
+<rect x="690" y="248" width="39" height="28" rx="5" fill="#65E5D2"/><text x="744" y="268" fill="#E5ECF7" font-size="14">Motion + presentation timing</text>
+<text x="690" y="303" fill="#A9B6CA" font-size="12">Pacing, latency, and artifacts matter</text>
+</g>
+<text x="48" y="363" fill="#718096" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="12">A captured final image alone is not equivalent to access to engine motion vectors, depth, or frame history.</text>
+</svg>
