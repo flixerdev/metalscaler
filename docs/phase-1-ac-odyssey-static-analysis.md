@@ -22,7 +22,7 @@ For reproducible references, `strings -a -t x` reports **file offsets** (not RVA
 
 `objdump -p ACOdyssey-DLSS.addon64` reports direct imports from `KERNEL32.dll`, `USER32.dll`, and `ADVAPI32.dll`. It imports `LoadLibraryW/ExW`, `GetProcAddress`, and registry functions, among other Windows APIs. It does **not** list D3D11, DXGI, NVAPI, NGX, or ReShade functions as PE imports. Their names appear in strings, consistent with runtime lookup or loading.
 
-The add-on PE export table contains `DESCRIPTION` and `NAME`; it does not expose exports named `AddonInit` or `AddonUninit`. Its strings include `ReShadeRegisterAddon`, `ReShadeUnregisterAddon`, `ReShadeRegisterEvent`, and `ReShadeUnregisterEvent`, which matches the ReShade API's explicit registration functions. Whether and how the module invokes these functions still needs call-site tracing. The metadata exports alone do not prove successful loading.
+The add-on PE export table contains `DESCRIPTION` and `NAME`. Its strings include `ReShadeRegisterAddon`, `ReShadeUnregisterAddon`, `ReShadeRegisterEvent`, and `ReShadeUnregisterEvent`. Disassembly at RVA `0x13f0` enumerates loaded modules, calls `GetProcAddress` for `ReShadeRegisterAddon` and `ReShadeUnregisterAddon` (string references at RVAs `0x479e8` and `0x47a00`), then caches the matching module handle. This supports a runtime ReShade API discovery path. It does not yet show where this add-on registers itself or its event callbacks.
 
 The add-on string table contains these NGX names:
 
@@ -49,11 +49,11 @@ NVAPI-related strings found in the add-on are `nvapi64.dll`, `nvapi_QueryInterfa
 | Vendor/adapter check | Add-on strings mention DXGI adapter and `vendor=0x%04X` | Exact comparison and adapter field not yet recovered | String says DLSS will be unavailable on non-NVIDIA device |
 | NGX runtime path/load | `LoadLibraryW/ExW`, `GetProcAddress` imports; path/registry strings | Exact path, registry key, search order, and requested DLL name per branch not recovered | Strings indicate next-to-executable and registry/QAI paths plus “failed to load” outcomes |
 | NVAPI Reflex | NVAPI names in string table | IDs / signatures / resolved function pointers not recovered | Strings show missing DLL/query interface/entry point/init failures disable Reflex |
-| ReShade add-on registration | Export table lacks named `AddonInit`/`AddonUninit`; `ReShadeRegisterAddon`, `ReShadeRegisterEvent` and unregister strings exist | Callback list / event-to-callback mapping not recovered | Initialization and registration result paths not recovered |
+| ReShade add-on registration | Export table exposes `NAME`/`DESCRIPTION`; code at RVA `0x13f0` probes loaded modules for ReShade registration exports | Callback list / event-to-callback mapping not recovered | Module discovery fails if no loaded module exposes both registration functions; add-on registration outcome not recovered |
 
 ## What remains unresolved before Phase 1 can be called complete
 
-The requested complete event-to-callback map and exact TAA recognition/capture/jitter/NGX call argument trace require disassembly or decompilation with control-flow and cross-reference support. The host currently has GNU `objdump` and `strings`, but not `llvm-objdump`, `llvm-readobj`, or `winedump` on `PATH`. `objdump -p` and string extraction are adequate for this inventory but not enough to responsibly infer callback wiring or dynamic call arguments. No behavior should be inferred from README prose alone.
+The requested complete event-to-callback map and exact TAA recognition/capture/jitter/NGX call argument trace require disassembly or decompilation with control-flow and cross-reference support. GNU `objdump` and `strings` are on `PATH`; `llvm-objdump`, `llvm-readobj`, and `winedump` are not. Capstone and `pefile` were installed under the workspace's temporary `work/phase1-tools` directory for read-only disassembly. That was enough to trace one ReShade-module discovery routine, but not the complete callback and dynamic NGX call graph. No behavior should be inferred from README prose alone.
 
 Next safe static-analysis step: open the exact hashed add-on in Ghidra (or another PE decompiler), identify its actual initialization entry, follow `GetProcAddress`/`LoadLibrary*` call sites, resolve `ReShadeRegisterEvent` callback registrations, then trace each NGX/NVAPI function pointer and record function RVA plus the surrounding dataflow. Do not patch the binary. Preserve the hash above so later analysis is tied to this exact file.
 
