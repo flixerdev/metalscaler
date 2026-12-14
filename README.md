@@ -9,7 +9,7 @@ MetalScaler investigates how Windows games running through Wine and CrossOver on
 
 **Research status** — The public code builds a small C++20 library that reports a version string. There is no released app or live frame processing yet. Game compatibility and performance remain unverified.
 
-[Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
+[Where to contribute](#where-to-contribute) · [Backend research](#backend-and-api-research) · [Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
 
 ## macOS app concept
 
@@ -49,17 +49,57 @@ A spatial scaler can operate on one color image. A temporal scaler also needs da
   <img src="assets/input-requirements.svg" width="100%" alt="Typical inputs for spatial scaling, temporal reconstruction and frame interpolation.">
 </picture>
 
-### Related work
+## Backend and API research
 
-| Reference | What it helps us investigate |
+The first decision is where to integrate. A swapchain exposes the image headed for presentation. An engine’s upscaler call can expose earlier inputs, including motion vectors and depth. The distinction determines which experiments are possible.
+
+### DXMT and spatial scaling
+
+[DXMT](https://github.com/3Shain/dxmt) translates Direct3D 10 and 11 to Metal. Its [swapchain implementation](https://github.com/3Shain/dxmt/blob/main/src/d3d11/d3d11_swapchain.cpp) already includes a MetalFX spatial path. The [customization guide](https://github.com/3Shain/dxmt/blob/main/docs/CUSTOMIZATION.md) describes two separate controls.
+
+| Setting | Where it belongs | Effect |
+| --- | --- | --- |
+| `DXMT_METALFX_SPATIAL_SWAPCHAIN=1` | Process environment | Requests MetalFX spatial scaling on the output swapchain. |
+| `d3d11.metalSpatialUpscaleFactor = 1.5` | [dxmt.conf](https://github.com/3Shain/dxmt/blob/main/dxmt.conf) | Example multiplier for each output dimension. The documented range is 1.0–2.0, with 2.0 as the default. |
+
+For a 1280 × 720 swapchain, a 1.5× multiplier gives a nominal 1920 × 1080 output. The game still chooses its internal render resolution. If it already upscales to 1920 × 1080 before presenting, the same multiplier would target 2880 × 1620. That distinction is why we need actual texture dimensions at each stage.
+
+### FSR4 Native macOS and D3DMetal
+
+[FSR4 Native macOS](https://github.com/UzenUPoZiTiV4ik/fsr4-native-macos) implements FSR 4 in Metal. Its [Objective-C integration](https://github.com/UzenUPoZiTiV4ik/fsr4-native-macos/blob/main/hook/fsr4_metalfx.m) intercepts scaler creation through `MTLFXTemporalScalerDescriptor`. That approach depends on a compatible path reaching the descriptor in the first place. A game that presents only a finished color image may never reach it.
+
+The [CrossOver architecture notes](https://github.com/UzenUPoZiTiV4ik/fsr4-native-macos/blob/main/docs/FSR402_ARCHITECTURE.md) describe version-specific behavior. The [hardware notes](https://github.com/UzenUPoZiTiV4ik/fsr4-native-macos/blob/main/docs/HARDWARE.md) distinguish physical M5 measurements from estimates for earlier chips. Switching neural backends on the same GPU cannot establish performance on another GPU family.
+
+### OptiScaler and engine inputs
+
+[OptiScaler](https://github.com/optiscaler/OptiScaler) routes supported upscaler requests to alternative implementations. Its relevance here is the information available at the call site. A motion texture alone tells us little until we know its resolution, direction, units, and whether it includes camera jitter. A useful compatibility report identifies the game build, graphics API, input interface, and selected implementation separately.
+
+### MetalFX resource requirements
+
+For a standalone [MetalFX](https://developer.apple.com/documentation/metalfx) experiment, first query device support at runtime. Then document how each input reaches the scaler.
+
+| Resource | What to establish |
 | --- | --- |
-| [MetalFX](https://developer.apple.com/documentation/metalfx) | Which textures and per-frame parameters a native effect requires. |
-| [DXMT](https://github.com/3Shain/dxmt) | How swapchain scaling relates to a game’s internal render resolution. |
-| [FSR4 Native macOS](https://github.com/UzenUPoZiTiV4ik/fsr4-native-macos) | How a replacement scaler can fit into an existing D3DMetal path. |
-| [OptiScaler](https://github.com/optiscaler/OptiScaler) | How an upscaler interface can expose resources from the game engine. |
-| [DXVK](https://github.com/doitsujin/dxvk) and [MoltenVK](https://github.com/KhronosGroup/MoltenVK) | How a Vulkan translation step changes the route to Metal. |
+| Color and output | Pixel format, texture usage, alpha convention, color space, HDR transfer function, exposure and MSAA resolve point. |
+| Depth and motion | Depth range and reversal, vector sign and scale, active render dimensions and any subrectangle offsets. |
+| Temporal history | Jitter origin and units, reset behavior on a camera cut, resize or resolution change. |
+| Command submission | Which queue owns the work, when the producer finishes writing, when the consumer reads, and how long each texture stays alive. |
 
-These projects are independent of MetalScaler. The [Assassin’s Creed Odyssey case study](docs/phase-1-ac-odyssey-static-analysis.md) examines a ReShade add-on through static analysis. In-game behavior still needs verification.
+### DXVK and MoltenVK
+
+[DXVK](https://github.com/doitsujin/dxvk) translates Direct3D to Vulkan. [MoltenVK](https://github.com/KhronosGroup/MoltenVK) implements Vulkan over Metal. A Vulkan image handle alone gives a Metal pass no ownership or scheduling guarantees. A proposed interop path should identify how it obtains the underlying texture, orders GPU access across the two APIs, and prevents reuse until the final reader finishes.
+
+These projects are independent of MetalScaler. See the [prior-art review](docs/research.md) for additional sources and implementation constraints.
+
+## Assassin’s Creed Odyssey case study
+
+The [static analysis of the ReShade add-on](docs/phase-1-ac-odyssey-static-analysis.md) maps registered callbacks, traces the lookup of `NVSDK_NGX_D3D11_Init_ProjectID`, and identifies parameter writes for color, output, depth, motion, jitter and reset. Those findings describe the add-on binary. They leave three runtime questions open.
+
+1. Which NGX core does the process load, and does initialization succeed on the selected D3D11 device?
+2. Which textures reach feature evaluation, and do their dimensions and conventions match the scaler’s expectations?
+3. Can a capture confirm temporal reconstruction and correct presentation at 100% render scale before trying a lower scale?
+
+A resolved export alone cannot establish that a feature was created or that a frame reached MetalFX.
 
 ## Research plan
 
@@ -68,7 +108,24 @@ These projects are independent of MetalScaler. The [Assassin’s Creed Odyssey c
   <img src="assets/roadmap.svg" width="100%" alt="Plan to establish a baseline, identify a gap, isolate a MetalFX operation, verify fallback and measure before expanding.">
 </picture>
 
-The [first milestone](docs/decisions/0001-scope-and-first-milestone.md) starts with existing backend behavior. For each experiment, record the game, hardware, software versions, graphics API, backend, and input and output sizes. Measure GPU effect time separately from whole-frame time. Verify that disabling the experiment restores the original rendering path.
+The [first milestone](docs/decisions/0001-scope-and-first-milestone.md) is to characterize existing behavior. If a backend already meets the target use case, document the configuration and its limits. If a gap remains, isolate it in a small MetalFX experiment before attempting an integration. Keep backend-specific code separate and preserve the original frame when an effect fails or is disabled.
+
+## Where to contribute
+
+A focused observation can settle a design question before anyone writes a new backend. These are the most useful contributions right now.
+
+| Area | Open question | Useful evidence |
+| --- | --- | --- |
+| D3D11 and DXMT | Does changing the game resolution change the source texture, the swapchain, or both? | A paired capture with the same scene and output mode. Include the drawable size and whether the HUD was scaled. |
+| Wine and CrossOver | Which translation path actually ran? | A short, redacted loader or backend log with the relevant module names and exact versions. |
+| Metal and GPU debugging | Can the scaler read the inputs before the game reuses them? | An annotated command sequence showing producer, synchronization, scaler and presentation. |
+| Temporal reconstruction | Does history stay aligned through motion and resets? | A repeatable camera pan, cut or resize with the jitter and vector conventions recorded. |
+
+Use an isolated development bottle and document how to restore it. Record the Mac model, chip, memory, power mode, macOS build, game build, graphics settings, API, wrapper and backend revisions. Include the scene, display mode, refresh rate and HDR state. Remove personal paths and identifiers from excerpts.
+
+For timing reports, warm the shader cache first. Alternate baseline and candidate runs, keep the scene fixed, and report the sample count, duration and measurement tool. Separate GPU pass time from whole-frame time. A failed run is useful if it identifies the last successful operation and the first error.
+
+See the [validation plan](docs/validation-plan.md) and [contribution guide](CONTRIBUTING.md). Link to upstream code and identify the origin and license of any proposed shader or model. Keep proprietary binaries and game assets out of submissions.
 
 ## Build the research library
 
