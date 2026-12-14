@@ -1,10 +1,10 @@
-# Phase 1: AC Odyssey DLSS add-on static analysis
+# Phase 1: AC Odyssey DLSS add-on mod static analysis
 
 **Status:** partial static inventory, 14 December 2026. No game or supplied PE binary was executed. This report does not claim that the mod works under Wine/CrossOver.
 
 ## Scope and artifact identity
 
-Analyzed the user-supplied archive directory on `/Volumes/Flixer_SSD/Lexar_SSD/Flixer_Downloads/Assassin's Creed Odyssey DLSS 466 1.0.1.1 2026-08-19T11-09Z h9d4qag2C/`. The directory contains the add-on, NVIDIA NGX runtime, ReShade proxy DLL, INI files, README, and third-party notices. `file` identifies the add-on, `nvngx_dlss.dll`, and `dxgi.dll` as PE32+ x86-64 Windows DLLs.
+Analyzed the user-supplied archive directory on `Assassin's Creed Odyssey DLSS 466 1.0.1.1 2026-08-19T11-09Z h9d4qag2C/`. The directory contains the add-on, NVIDIA NGX runtime, ReShade proxy DLL, INI files, README, and third-party notices. `file` identifies the add-on, `nvngx_dlss.dll`, and `dxgi.dll` as PE32+ x86-64 Windows DLLs.
 
 SHA-256 of inspected binaries:
 
