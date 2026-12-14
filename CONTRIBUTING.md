@@ -1,18 +1,18 @@
 # Contributing
 
-MetalScaler is at the research and scaffolding stage. Contributions that clarify feasibility, document backend behavior, or build small isolated prototypes are especially useful.
+MetalScaler is a research stub. It currently has no game injector, scaler, frame generator, or supported release. Contributions should help answer a concrete feasibility question or make the state of the project more reproducible.
 
-## Before opening a change
+## Useful contributions
 
-- Check the README and roadmap so work fits the current milestone.
-- Keep claims evidence-based; label estimates and unverified behavior clearly.
-- Avoid changes to a user's installed CrossOver environment. Use isolated development builds and test bottles.
-- Keep the C++ core independent from any future user interface.
+- Reproducible observations of existing DXMT, D3DMetal, DXVK, or MetalFX behavior.
+- Small, isolated experiments with a clear input, output, and measurement method.
+- Source-backed corrections to the prior-art review.
+- Improvements to the build scaffold that do not imply unimplemented features are available.
 
-## Changes
+## Evidence to include
 
-Please include a concise explanation of the problem, the approach, and how the change was checked. For graphics experiments, document hardware, OS, backend, game or test input, resolution, and measurement method.
+For graphics results, include the hardware, macOS version, game and version, wrapper/backend and exact revision, graphics API, source/output dimensions, scene or capture, measurement method, and whether timings are GPU-pass or whole-game timings. Separate measured results from estimates.
 
-## Project status
+## Safety and scope
 
-There is no established release or compatibility promise yet. Proposed ideas and prototype code should be described as experimental.
+Use a separate development build and test bottle. Do not patch a daily CrossOver installation or redistribute proprietary game assets. Before proposing copied code, shaders, models, or binaries, identify their origin and license. Discuss scope-changing work before adding a new backend or user-facing feature.

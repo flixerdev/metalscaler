@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
-project(MetalScaler VERSION 0.1.0 LANGUAGES CXX)
+project(MetalScaler VERSION 0.0.0 LANGUAGES CXX)
 
+# Research scaffold only; no graphics processing is implemented yet.
 add_library(metalscaler_core STATIC
     src/version.cpp
 )

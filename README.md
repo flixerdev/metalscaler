@@ -1,124 +1,91 @@
 <div align="center">
-  <img src="assets/metalscaler-mark.svg" alt="MetalScaler logo" width="116" />
-  <h1>MetalScaler</h1>
-  <p><strong>Exploring native Metal graphics enhancement for Windows games on Apple silicon.</strong></p>
-  <p>
-    <img alt="Status: research prototype" src="https://img.shields.io/badge/status-research%20prototype-536DFE?style=flat-square" />
-    <img alt="Platform: macOS and Apple silicon" src="https://img.shields.io/badge/platform-macOS%20%7C%20Apple%20silicon-242938?style=flat-square" />
-    <img alt="Graphics: Metal and MetalFX" src="https://img.shields.io/badge/graphics-Metal%20%2B%20MetalFX-16A995?style=flat-square" />
-  </p>
+  <img src="assets/metalscaler-mark.svg" alt="MetalScaler mark" width="84" />
 </div>
 
-MetalScaler is an early-stage project exploring whether a native macOS middleware layer can add image upscaling to Windows games running through CrossOver or Wine. The first goal is modest and measurable: prove a MetalFX spatial-scaling path, then investigate whether it can be integrated safely into a graphics translation backend.
+# MetalScaler
 
-> **Current status:** this repository is a project scaffold. It does not inject into games, upscale live frames, or generate frames yet. The integration strategy still needs to be validated.
+A macOS graphics middleware **research project** focused on the rendering paths used by Windows games under Wine and CrossOver.
 
-## Why explore this?
+> **Project state:** this repository contains a small C++ build scaffold and technical research. It does not currently intercept a game, process a live frame, provide a control app, or implement an upscaler. No game compatibility or performance result is claimed.
 
-Rendering below a display's native resolution can reduce the number of pixels a game must shade. A separate scaling pass could then enlarge the image for display. This is a useful direction to investigate on Apple silicon, where many Windows games rely on compatibility layers and do not expose a common upscaling interface.
+## Why this repository exists
 
-![Illustrative pixel workload by render scale](assets/render-scale.svg)
+Apple’s MetalFX provides spatial and temporal scaling APIs, while compatibility layers translate game graphics APIs such as Direct3D into Metal or Vulkan. Connecting those pieces is the hard part: a translated resource is owned and scheduled by a backend, and a frame effect must fit into that backend’s synchronization and presentation path.
 
-The chart shows pixel-count math only: scaling both image dimensions to 70% produces 49% as many pixels. It does **not** predict a 2× frame rate or any particular FPS gain. Real results depend on CPU limits, GPU workload, memory traffic, scaler cost, and the game.
+A project in this area should not start by promising universal injection. Existing tools already cover meaningful cases: **DXMT documents MetalFX spatial scaling on its D3D10/11 swapchain**, and a separate project demonstrates replacement of a specific D3DMetal temporal-scaler path. MetalScaler must first establish whether a useful, safe gap remains; it should not duplicate existing behavior by assumption.
 
-## The idea
+![Existing graphics paths and the unresolved integration boundary](assets/graphics-path.svg)
 
-![Proposed graphics integration path](assets/graphics-path.svg)
+## What the upstream work tells us
 
-The most important unknown is access to the game's render target at the right point in the backend's frame lifecycle. A translated Metal texture is not automatically safe to replace or process: synchronization, ownership, formats, and presentation all need careful investigation.
-
-## A staged plan
-
-![MetalScaler proposed roadmap](assets/roadmap.svg)
-
-The first substantial milestone is a standalone MetalFX spatial-scaling proof of concept. Game integration comes after the processing path works and the backend interception strategy is understood. Frame generation is a later research direction, not a feature claim.
-
-## Related work and ecosystem
-
-MetalScaler sits in an active graphics research area. These projects solve different parts of the problem and are useful references for architecture, APIs, and validation:
-
-| Project | What it contributes | What MetalScaler can learn |
+| Project or API | Verified capability / approach | Relevance to MetalScaler |
 |---|---|---|
-| [FSR4 Native macOS](https://github.com/UzenUPoZiTiV4ik/fsr4-native-macos) | A community implementation of FSR 4 for Metal, including a CrossOver path that redirects supported DLSS calls through D3DMetal. | A concrete example of native Metal kernels and a game-facing integration path. Its published hardware notes report physical timings on M5; M1–M4 timings are not reported there, so they should not be extrapolated to our M4 target. |
-| [OptiScaler](https://github.com/optiscaler/OptiScaler) | Windows middleware that replaces supported in-game upscaler interfaces and has experimental frame-generation paths. | A useful reference for profiles, backend selection, compatibility notes, and the limits of relying on game-provided temporal interfaces. |
-| [DXMT](https://github.com/3Shain/dxmt) | A Metal-based Direct3D 11/10 implementation for macOS and Wine. | A candidate backend to study for frame/resource lifecycle and possible integration points; this project does not assume DXMT exposes a stable plug-in API. |
-| [Apple MetalFX](https://developer.apple.com/documentation/metalfx) | Platform APIs for spatial and temporal scaling, plus frame interpolation capabilities on supported devices and OS versions. | The likely first native processing API to evaluate, subject to runtime capability checks and required input-resource availability. |
-| [Apple Game Porting Toolkit](https://github.com/apple/game-porting-toolkit) | Apple’s resources and tooling for bringing games to Apple platforms. | Context for the translation environment and graphics debugging workflow. |
+| [DXMT](https://github.com/3Shain/dxmt) | Its configuration documents `DXMT_METALFX_SPATIAL_SWAPCHAIN=1` and `d3d11.metalSpatialUpscaleFactor`. DXMT is a D3D10/11-to-Metal layer. | The first baseline to study for D3D11. The factor scales the swapchain dimensions; it does not, by itself, choose a lower internal game resolution. Determine whether the game's own resolution controls plus this output scaling meet the target use case. |
+| [FSR4 Native macOS](https://github.com/UzenUPoZiTiV4ik/fsr4-native-macos) | The project describes a native Metal FSR4 implementation and a CrossOver/D3DMetal route that replaces a supported DLSS temporal-scaler path. | A concrete, backend-specific integration reference. It is not evidence of a universal final-image hook. Its current hardware notes report physical timings on M5 and explicitly leave M1–M4 timings unmeasured. |
+| [OptiScaler](https://github.com/optiscaler/OptiScaler) | Intercepts supported in-game upscaler interfaces and routes their inputs to another implementation. Support varies by API, game, and input interface. | A reference for interface substitution, per-game compatibility records, configuration, and the limits of relying on engine-provided resources. |
+| [MetalFX](https://developer.apple.com/documentation/metalfx) | Apple provides spatial and temporal scaling APIs and frame interpolation. Temporal and interpolation workflows use additional frame data and presentation coordination. | The native processing API to evaluate after establishing input texture formats, device support, color handling, and where the effect can safely run. |
+| [DXVK](https://github.com/doitsujin/dxvk) + [MoltenVK](https://github.com/KhronosGroup/MoltenVK) | DXVK translates Direct3D calls to Vulkan; MoltenVK implements Vulkan over Metal on Apple platforms. | A separate resource path from a backend that exposes Metal directly. A shared Metal device underneath does not make Vulkan and Metal resources interchangeable. |
 
-These projects are independent. MetalScaler is not affiliated with Apple, AMD, CodeWeavers, DXMT, OptiScaler, or the FSR4 Native macOS maintainers. Their names and technologies remain the property of their respective owners.
+These are independent projects. MetalScaler is not affiliated with Apple, AMD, CodeWeavers, DXMT, OptiScaler, or the FSR4 Native macOS maintainers. Names and trademarks belong to their owners.
 
-### What this means for our scope
+## The rendering cost, without FPS promises
 
-The FSR4 Native macOS project shows that Metal-native upscaling and a CrossOver/D3DMetal route are active areas of work. It also sharpens MetalScaler’s research question: can a backend expose a safe, well-defined image-processing point for games that do **not** already call a supported temporal upscaler? That broader path is still unproven here. First, compare supported integration routes, document their constraints, and build a standalone MetalFX spatial-scaling prototype.
+Reducing both render dimensions reduces the number of source pixels quadratically: `render scale²`. At 70% width and 70% height, the source contains 49% as many pixels as the native-size image. That is a pixel-count comparison, **not** a prediction of GPU time or frame rate.
 
-FSR4, MetalFX, and other upscalers are distinct technologies. This project will not bundle, repackage, or claim compatibility with third-party model data or binaries without reviewing the applicable source, license, and technical requirements.
+![Pixel-count comparison for several render scales; this is not a benchmark](assets/render-scale.svg)
 
-![Input requirements for spatial scaling, temporal scaling, and frame interpolation](assets/input-requirements.svg)
+A real result also depends on the game's CPU and GPU workload, memory traffic, post-processing, the cost of the scaler, synchronization, and whether the title is already resolution-limited. MetalScaler will report measured GPU effect time separately from whole-game frame time.
 
-This is why the project is staged: start with image-only spatial processing, then investigate whether a backend can expose the richer resources and scheduling needed for temporal features. The exact MetalFX inputs and supported configurations must be checked against Apple's API documentation and the runtime device.
+## The data requirement grows with the feature
 
-## Feature boundaries
+![Input data and integration requirements for spatial scaling, temporal scaling, and frame interpolation](assets/input-requirements.svg)
 
-| Capability | Typical information needed | MetalScaler status | Main engineering question |
-|---|---|---|---|
-| Spatial upscaling | Color image and output dimensions | First prototype target; not implemented | Can the backend provide a safe texture and accept the processed output? |
-| Temporal upscaling | Color plus temporal inputs such as depth, motion, and history, depending on API | Research only | Can those inputs be identified and synchronized reliably? |
-| Frame interpolation | Consecutive frames and API-specific motion data, plus correct presentation scheduling | Future research | Can generated frames be paced without unacceptable latency or visual artifacts? |
+A final color image can be enough for a spatial effect. Temporal reconstruction needs correctly interpreted history and per-frame signals such as motion and depth. Frame interpolation also needs appropriate frame scheduling, motion/depth inputs, and a UI strategy. A screenshot does not contain those resources.
 
-## What may be possible
+## Research plan
 
-- **Spatial upscaling:** the first target; uses a color image and is the most practical capability to prototype.
-- **Temporal reconstruction:** a future investigation that depends on getting depth, motion vectors, and temporal history.
-- **Frame interpolation:** an ambitious research area. Final-frame optical flow may produce artifacts and add latency; quality and pacing need measurement.
+![Evidence-first MetalScaler project plan](assets/roadmap.svg)
 
-No feature is considered broadly compatible until tested and documented. A generated frame can improve perceived motion smoothness, but it does not increase the game's simulation or input-sampling rate.
+1. **Audit existing behavior.** Read the current DXMT implementation and configuration; record the exact input and output sizes, game settings, backend version, and effect cost in an isolated test bottle.
+2. **State the gap.** Compare that result with the target game and the D3DMetal/FSR4-Mac integration pattern. Stop or change direction if existing tools already solve the stated need.
+3. **Prototype only what is missing.** Use a standalone MetalFX experiment to answer a defined question such as texture format, color-space handling, or processing cost.
+4. **Prove one reversible integration.** Only proceed if a backend offers a defensible resource and synchronization boundary. Keep an unprocessed-frame fallback and document a tested restore procedure.
+5. **Expand from evidence.** Add profiles, UI, temporal reconstruction, or interpolation only after an end-to-end case is stable and measured.
 
-## Engineering priorities
+The detailed [prior-art review](docs/research.md), [architecture notes](docs/architecture.md), [validation plan](docs/validation-plan.md), [scope decision](docs/decisions/0001-scope-and-first-milestone.md), and [roadmap](docs/roadmap.md) explain the assumptions and open questions.
 
-1. **Capability discovery:** query the active Metal device and scaler/interpolator support at runtime rather than assuming every Apple GPU exposes the same features.
-2. **Resource lifecycle:** identify texture format, dimensions, color space, ownership, command queue, and synchronization at any candidate backend hook.
-3. **Fallback behavior:** preserve the original frame if processing is unsupported or fails; never make a graphics experiment a prerequisite for launching the game.
-4. **Measurement:** report scaler GPU time separately from whole-game frame rate, and record frame-time pacing, latency, output quality, and test conditions.
-5. **Compatibility records:** maintain a per-title matrix with game version, CrossOver/Wine version, backend, API, macOS version, hardware, feature path, and known issues.
-6. **Safe experimentation:** use isolated development builds and test bottles, with a clear restore path for any backend changes.
+## Current implementation
 
-## What success looks like
-
-The first end-to-end milestone is deliberately narrow: one documented test configuration, a stable point to access the game's color image, MetalFX spatial scaling to the chosen output size, and measurements showing the processing cost and visual result. It will not be described as universal support.
-
-## Starter layout
+The only compiled code is a tiny C++20 static library that returns a development version string. There is no Metal or Objective-C++ code yet. This is intentional: the repository should not present a scaffold as a working graphics injector.
 
 ```text
-include/metalscaler/   Public C++ headers
-src/                   Core library source
-assets/                Logo and project diagrams
-docs/                  Architecture notes and roadmap
+include/metalscaler/   Public C++ header
+src/                   Minimal scaffold implementation
+assets/                Project mark and technical figures
+docs/                  Prior-art research, architecture, and roadmap
 ```
 
-The C++20 core is intentionally small and UI-independent. Metal, MetalFX, backend integration, and a SwiftUI control app are planned research areas; they are not implemented in this scaffold.
-
-## Build
-
-Requires CMake 3.24+ and a C++20 compiler.
+Build the scaffold with CMake 3.24+ and a C++20 compiler:
 
 ```sh
 cmake -S . -B build
 cmake --build build
 ```
 
-## Development principles
+## Engineering rules
 
-- Prove each graphics stage in isolation before integrating it into a game backend.
-- Use separate development builds and test bottles; do not experiment against a user's everyday CrossOver setup.
-- Measure image quality, GPU processing time, frame pacing, and latency.
-- Document the exact hardware, OS, compatibility backend, and test conditions for any reported result.
-- Keep estimates separate from benchmarks and mark experimental behavior clearly.
+- Record the game, API, graphics backend, backend version, CrossOver/Wine version, macOS version, hardware, render size, and output size for each result.
+- Query device and effect capabilities at runtime. Do not infer support from the Apple GPU model name alone.
+- Preserve the original frame when an experiment is disabled or fails.
+- Treat color format, color space, HDR, alpha, MSAA resolves, texture usage, resize, command-queue ownership, and presentation timing as explicit design inputs.
+- Keep backend-specific code isolated. Do not assume a stable plug-in API exists because a backend uses Metal internally.
+- Use a separate development build and test bottle. Do not patch an everyday CrossOver installation.
+- Do not claim compatibility, latency, FPS uplift, or image-quality gains without reproducible measurements.
+- Review upstream licenses and model provenance before reusing code, shaders, weights, or binaries.
 
 ## Project information
 
-- **Repository:** `MetalScaler`
-- **Suggested GitHub description:** *An experimental macOS graphics middleware exploring MetalFX upscaling for Windows games running through CrossOver and Wine.*
-- **License file in the GitHub repository:** GNU Lesser General Public License v2.1 (`LICENSE`). Confirm this matches the intended project license before distributing releases or accepting outside contributions.
+- **Suggested GitHub description:** Research into MetalFX integration for Windows games running through macOS compatibility layers.
+- **License file currently present in this repository:** LGPL-2.1. Confirm this matches the intended project license before distributing releases or accepting outside contributions.
 
-See [the roadmap](docs/roadmap.md), [architecture notes](docs/architecture.md), [research notes](docs/research.md), and [contribution guide](CONTRIBUTING.md).
-
+See the [contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
