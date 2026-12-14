@@ -28,6 +28,10 @@ A project in this area should not start by promising universal injection. Existi
 
 These are independent projects. MetalScaler is not affiliated with Apple, AMD, CodeWeavers, DXMT, OptiScaler, or the FSR4 Native macOS maintainers. Names and trademarks belong to their owners.
 
+## Assassin's Creed Odyssey investigation
+
+The initial static inventory for the user-provided ReShade/DLSS add-on is in [the Phase 1 analysis](docs/phase-1-ac-odyssey-static-analysis.md). It records artifact hashes and verified PE metadata, and clearly marks the code paths that still need disassembly. No supplied mod binary is stored in this repository.
+
 ## The rendering cost, without FPS promises
 
 Reducing both render dimensions reduces the number of source pixels quadratically: `render scale²`. At 70% width and 70% height, the source contains 49% as many pixels as the native-size image. That is a pixel-count comparison, **not** a prediction of GPU time or frame rate.
