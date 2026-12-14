@@ -119,6 +119,10 @@ A resolved export alone cannot establish that a feature was created or that a fr
 
 The [first milestone](docs/decisions/0001-scope-and-first-milestone.md) is to characterize existing behavior. If a backend already meets the target use case, document the configuration and its limits. If a gap remains, isolate it in a small MetalFX experiment before attempting an integration. Keep backend-specific code separate and preserve the original frame when an effect fails or is disabled.
 
+### ReShade integration testing
+
+[ngxGym](https://github.com/NIGos/ngxGym) is NIGos’s scriptable host for testing ReShade add-ons that use NGX. MetalScaler plans to use its D3D11 host to exercise native resolution, upscaling, resize and feature recreation before testing Odyssey. The macOS setup needs to route NGX to the selected backend. The upstream test suite targets NVIDIA hardware and `dlss5-bridge`, so its results do not establish MetalScaler compatibility.
+
 ## Where to contribute
 
 The following questions guide the next round of experiments. Reproducible findings are welcome, including failed attempts.
