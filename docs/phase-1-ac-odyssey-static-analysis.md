@@ -22,7 +22,7 @@ For reproducible references, `strings -a -t x` reports **file offsets** (not RVA
 
 `objdump -p ACOdyssey-DLSS.addon64` reports direct imports from `KERNEL32.dll`, `USER32.dll`, and `ADVAPI32.dll`. It imports `LoadLibraryW/ExW`, `GetProcAddress`, and registry functions, among other Windows APIs. It does **not** list D3D11, DXGI, NVAPI, NGX, or ReShade functions as PE imports. Their names appear in strings, consistent with runtime lookup or loading.
 
-The add-on PE export table contains `DESCRIPTION` and `NAME`. Its strings include `ReShadeRegisterAddon`, `ReShadeUnregisterAddon`, `ReShadeRegisterEvent`, and `ReShadeUnregisterEvent`. Disassembly at RVA `0x13f0` enumerates loaded modules, calls `GetProcAddress` for `ReShadeRegisterAddon` and `ReShadeUnregisterAddon` (string references at RVAs `0x479e8` and `0x47a00`), then caches the matching module handle. This supports a runtime ReShade API discovery path. It does not yet show where this add-on registers itself or its event callbacks.
+The add-on PE export table contains `DESCRIPTION` and `NAME`; the earlier objective's claim that it exports `AddonInit`/`AddonUninit` does not match this file. The binary instead discovers the ReShade add-on API dynamically. Its strings include `ReShadeRegisterAddon`, `ReShadeUnregisterAddon`, `ReShadeRegisterEvent`, and `ReShadeUnregisterEvent`. Disassembly at RVA `0x13f0` enumerates loaded modules and calls `GetProcAddress` for the register/unregister functions. The initialization routine at VA `0x1800021c0` calls `ReShadeRegisterAddon` with API version 20, then registers events through `ReShadeRegisterEvent`. This matches ReShade 6.8.0's `RESHADE_API_VERSION` (20) and explains why the binary need not export `AddonInit`.
 
 The add-on string table contains these NGX names:
 
@@ -32,7 +32,41 @@ These are strings only; strings do not prove every function is looked up or call
 
 Relevant NGX/DLSS strings in the add-on include `SuperSampling`, `SuperSampling.Available`, `SuperSampling.NeedsUpdatedDriver`, `DLSS.Feature.Create.Flags`, `DLSS.Enable.Output.Subrects`, `Depth`, `MotionVectors`, `Jitter.Offset.X`, `Jitter.Offset.Y`, `ExposureTexture`, `DLSS.Pre.Exposure`, `DLSS.Exposure.Scale`, color/depth/motion subrectangle keys, and `DLSS.Render.Subrect.Dimensions.Width/Height`. This establishes the presence of parameter-name strings, not their values or the exact argument structures used at each call.
 
-Additional strings indicate the apparent capture strategy: `capture_taa_draw`, `taa_consts`, `g_depth`, `g_motion`, `TAA output`, `TAA cbuffer`, a “motion-vector decode shader,” fallback to zero motion, and jitter tracking from a TAA constant buffer. This strongly suggests shader/draw recognition plus resource capture and shader-assisted motion decoding. The specific hash/pipeline/draw predicate, resource formats and bindings, callback names, and per-call behavior have not yet been established from disassembly. The README and INI describe those behaviors, but they are supplied author documentation and are not independent binary proof.
+### ReShade event registrations and callback addresses
+
+Rizin analysis recovers the following event-to-callback map. Addresses are virtual addresses in the add-on image (preferred image base `0x180000000`); event names and values are checked against the versioned ReShade 6.8.0 header. The table proves registration, not that every callback is reached in the target game.
+
+| Event value | ReShade event | Callback VA |
+|---:|---|---:|
+| 0 | `init_device` | `0x180001540` |
+| 1 | `destroy_device` | `0x180001ab0` |
+| 6 | `init_swapchain` | `0x180001d90` |
+| 74 | `present` | `0x1800020d0` |
+| 100 | `finish_present` | `0x180002130` |
+| 11 | `init_sampler` | `0x18000ece0` |
+| 13 | `destroy_sampler` | `0x18000ef00` |
+| 47 | `push_descriptors` | `0x18000f5d0` |
+| 26 | `init_pipeline` | `0x180008610` |
+| 28 | `destroy_pipeline` | `0x180008820` |
+| 2 | `init_command_list` | `0x180008880` |
+| 3 | `destroy_command_list` | `0x180008900` |
+| 70 | `reset_command_list` | `0x180008960` |
+| 42 | `bind_pipeline` | `0x180008c90` |
+| 52 | `draw` | `0x180009220` |
+| 53 | `draw_indexed` | `0x180009220` |
+| 55 | `draw_or_dispatch_indirect` | `0x180009230` |
+| 20 | `map_buffer_region` | `0x1800094a0` |
+| 21 | `unmap_buffer_region` | `0x180009630` |
+| 16 | `destroy_resource` | `0x1800093d0` |
+| 72 | `execute_command_list` | `0x1800089c0` |
+
+The first group is registered in `fcn.1800021c0`; the second in `fcn.18000a480`. `draw` and `draw_indexed` share a callback. Event names and values are from [ReShade v6.8.0 `reshade_events.hpp`](https://github.com/crosire/reshade/blob/v6.8.0/include/reshade_events.hpp).
+
+### Confirmed NGX evaluation parameter writes
+
+At VA `0x180006720`, the add-on populates an NGX parameter object through typed setter wrappers. The visible dataflow passes `Color` from `[rdi]`, `Output` from `[rdi+8]`, `Depth` from `[rdi+0x18]`, `MotionVectors` from `[rdi+0x20]`, and jitter floats from `[rdi+0x28]` / `[rdi+0x2c]`. It writes `Sharpness` from `[rdi+0x10]`; `Reset` from `[rdi+0x3c]`; and `MV.Scale.X` / `MV.Scale.Y` from `[rdi+0x40]` and the next field, with a default-to-1.0 branch when scale is zero. Further writes include `TransparencyMask`, `ExposureTexture`, `DLSS.Input.Bias.Current.Color.Mask`, and GBuffer albedo, roughness, metallic, specular, subsurface and normals fields. These names and offsets are visible at `0x18000674d–0x1800068e0`; semantic units and caller-side validity still require tracing.
+
+Strings and hooks suggest the capture strategy uses TAA draw recognition, pipeline/bind/draw/descriptor/resource callbacks, motion-vector decoding and TAA constant-buffer jitter tracking. Exact shader identity predicate, required descriptors, resource formats and jitter extraction are still under investigation. README and INI remain author documentation, not independent proof.
 
 Strings also show NVIDIA vendor gating (`vendor=...`, `is not NVIDIA ... DLSS will not be available`), adapter query errors, NGX path discovery through a registry and “QueryAdapterInfo,” runtime load errors, and a failure path reporting “DLSS not available.” The code strings name `NGXGetPathFromRegistry`, `NGXGetPathUsingQAI`, and `NGXLoadCoreLibrary`; they do not prove which branch is taken or the exact registry key/path. The add-on includes a message that it expects `nvngx_dlss.dll` next to `ACOdyssey.exe`.
 
@@ -42,18 +76,18 @@ NVAPI-related strings found in the add-on are `nvapi64.dll`, `nvapi_QueryInterfa
 
 | Call or gate | Evidence / location | Arguments established | Failure behavior established |
 |---|---|---|---|
-| `NVSDK_NGX_D3D11_Init*` | Add-on string table; bundled runtime exports listed above | Not yet recovered | String says “NGX init failed” and asks whether `nvngx_dlss.dll` is next to the game executable; exact branch and status handling unverified |
+| `NVSDK_NGX_D3D11_Init_ProjectID` | Dynamic resolution routine `fcn.180010f70`; selected initializer `fcn.180011840` at `0x18001189c–0x180011920` | Project/common-init structure is assembled; exact field semantics remain unresolved | Missing function pointer returns `0xbad0000c`; caller marks NGX unavailable and logs initialization failure |
 | `NVSDK_NGX_D3D11_GetParameters` / capability queries | Add-on string table | Not yet recovered | String says `NGX parameters failed` and exposes `SuperSampling.Available` / `NeedsUpdatedDriver`; return-value handling unverified |
 | `NVSDK_NGX_D3D11_CreateFeature` | Add-on string table; runtime export exists | Not yet recovered | Strings include `feature created` and fallback to game's TAA; condition and exact failure mapping unverified |
 | `NVSDK_NGX_D3D11_EvaluateFeature` | Add-on string table; runtime export exists | Parameter-name strings for color, depth, motion, jitter, exposure, dimensions and subrects; populated values unverified | Strings include evaluate timing/result and delivery-skipped paths; exact errors unverified |
 | Vendor/adapter check | Add-on strings mention DXGI adapter and `vendor=0x%04X` | Exact comparison and adapter field not yet recovered | String says DLSS will be unavailable on non-NVIDIA device |
 | NGX runtime path/load | `LoadLibraryW/ExW`, `GetProcAddress` imports; path/registry strings | Exact path, registry key, search order, and requested DLL name per branch not recovered | Strings indicate next-to-executable and registry/QAI paths plus “failed to load” outcomes |
 | NVAPI Reflex | NVAPI names in string table | IDs / signatures / resolved function pointers not recovered | Strings show missing DLL/query interface/entry point/init failures disable Reflex |
-| ReShade add-on registration | Export table exposes `NAME`/`DESCRIPTION`; code at RVA `0x13f0` probes loaded modules for ReShade registration exports | Callback list / event-to-callback mapping not recovered | Module discovery fails if no loaded module exposes both registration functions; add-on registration outcome not recovered |
+| ReShade add-on/event registration | VA `0x1800021c0` and `0x18000a480`; API version 20 | Callback addresses are listed above | Event setup depends on successful ReShade discovery and add-on registration; exact status propagation remains under review |
 
 ## What remains unresolved before Phase 1 can be called complete
 
-The requested complete event-to-callback map and exact TAA recognition/capture/jitter/NGX call argument trace require disassembly or decompilation with control-flow and cross-reference support. GNU `objdump` and `strings` are on `PATH`; `llvm-objdump`, `llvm-readobj`, and `winedump` are not. Capstone and `pefile` were installed under the workspace's temporary `work/phase1-tools` directory for read-only disassembly. That was enough to trace one ReShade-module discovery routine, but not the complete callback and dynamic NGX call graph. No behavior should be inferred from README prose alone.
+Still to recover: how the TAA draw is identified (including any hash/pipeline test), exact capture of color/depth/motion/exposure resources, jitter extraction and units, NGX Create/Evaluate call sites and complete arguments, full NGX loading/search order, all vendor/capability gates, and NVAPI IDs/signatures. The event map and parameter writes are recovered, but these missing paths prevent calling Phase 1 complete. GNU `objdump`, `strings`, and Rizin are available for read-only analysis. No behavior is inferred from README prose alone.
 
 Next safe static-analysis step: open the exact hashed add-on in Ghidra (or another PE decompiler), identify its actual initialization entry, follow `GetProcAddress`/`LoadLibrary*` call sites, resolve `ReShadeRegisterEvent` callback registrations, then trace each NGX/NVAPI function pointer and record function RVA plus the surrounding dataflow. Do not patch the binary. Preserve the hash above so later analysis is tied to this exact file.
 
@@ -65,8 +99,8 @@ Next safe static-analysis step: open the exact hashed add-on in Ghidra (or anoth
 
 ## Phase boundary
 
-**Verified:** artifact types and hashes; PE import/export metadata; presence of NGX, DLSS parameter, TAA/motion/jitter, vendor-gate, runtime-loading, and NVAPI-related strings; D3D11 NGX exports present in the bundled DLL.
+**Verified:** artifact types and hashes; PE import/export metadata; ReShade API version and complete event-to-callback registration map; NGX `Init_ProjectID` resolution and missing-function failure code; concrete NGX evaluation parameter names and frame-structure offsets; D3D11 NGX exports present in the bundled DLL.
 
 **Assumed:** none of the string-derived behavior is treated as an executed path. README/INI statements remain author claims until confirmed in code or runtime logs.
 
-**Not done:** no game launch; no binary execution; no Phase 2 GPTK/DXMT shim export audit; no shim or setup-script implementation. Phase 1 remains partial until control-flow and callback mapping are recovered.
+**Not done:** no game launch; no supplied binary execution; no Phase 2 GPTK/DXMT shim export audit; no shim or setup-script implementation. Phase 1 remains partial because TAA matching/capture, remaining NGX arguments, runtime discovery, capability/vendor checks and NVAPI IDs are not fully traced.
