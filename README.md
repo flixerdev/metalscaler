@@ -118,6 +118,7 @@ cmake --build build
 
 - **Repository:** `MetalScaler`
 - **Suggested GitHub description:** *An experimental macOS graphics middleware exploring MetalFX upscaling for Windows games running through CrossOver and Wine.*
-- **License:** not selected yet. Add a license before accepting or distributing contributions.
+- **License file in the GitHub repository:** GNU Lesser General Public License v2.1 (`LICENSE`). Confirm this matches the intended project license before distributing releases or accepting outside contributions.
 
 See [the roadmap](docs/roadmap.md), [architecture notes](docs/architecture.md), [research notes](docs/research.md), and [contribution guide](CONTRIBUTING.md).
+
