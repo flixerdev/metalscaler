@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="410" viewBox="0 0 1120 410" role="img">
+<title>Source pixel count. Each scale applies to both width and height.</title>
+<rect x="0" y="0" width="1120" height="410" rx="0" fill="#16171E" />
+<text x="48" y="65" fill="#F4F5FA" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="32" font-weight="700" letter-spacing="-1" text-anchor="start">Source pixel count</text>
+<text x="48" y="99" fill="#B3B7C9" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="19" font-weight="400" letter-spacing="0" text-anchor="start">Each scale applies to both width and height.</text>
+<rect x="48" y="130" width="1024" height="1" rx="0" fill="#393B48" />
+<text x="48" y="178" fill="#F4F5FA" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="21" font-weight="500" letter-spacing="0" text-anchor="start">100%</text>
+<rect x="164" y="163" width="700" height="15" rx="2" fill="#2B2D42" />
+<rect x="164" y="163" width="700" height="15" rx="2" fill="#676C83" />
+<text x="1072" y="178" fill="#B3B7C9" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="19" font-weight="400" letter-spacing="0" text-anchor="end">100% of pixels</text>
+<text x="48" y="230" fill="#F4F5FA" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="21" font-weight="500" letter-spacing="0" text-anchor="start">85%</text>
+<rect x="164" y="215" width="700" height="15" rx="2" fill="#2B2D42" />
+<rect x="164" y="215" width="505.75" height="15" rx="2" fill="#676C83" />
+<text x="1072" y="230" fill="#B3B7C9" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="19" font-weight="400" letter-spacing="0" text-anchor="end">72.25% of pixels</text>
+<text x="48" y="282" fill="#F4F5FA" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="21" font-weight="500" letter-spacing="0" text-anchor="start">70%</text>
+<rect x="164" y="267" width="700" height="15" rx="2" fill="#2B2D42" />
+<rect x="164" y="267" width="343" height="15" rx="2" fill="#ADAFFF" />
+<text x="1072" y="282" fill="#ADAFFF" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="0" text-anchor="end">49% of pixels</text>
+<text x="48" y="334" fill="#F4F5FA" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="21" font-weight="500" letter-spacing="0" text-anchor="start">50%</text>
+<rect x="164" y="319" width="700" height="15" rx="2" fill="#2B2D42" />
+<rect x="164" y="319" width="175" height="15" rx="2" fill="#676C83" />
+<text x="1072" y="334" fill="#B3B7C9" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="19" font-weight="400" letter-spacing="0" text-anchor="end">25% of pixels</text>
+<text x="48" y="383" fill="#B3B7C9" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="17" font-weight="400" letter-spacing="0" text-anchor="start">Pixel area only. Frame time depends on the workload and the cost of scaling.</text>
+</svg>

@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc"><title id="title">MetalScaler mark</title><desc id="desc">Geometric M inside a precision scaling frame.</desc><defs><linearGradient id="edge" x1="38" y1="35" x2="218" y2="222" gradientUnits="userSpaceOnUse"><stop stop-color="#5CE0C1"/><stop offset="1" stop-color="#7691F8"/></linearGradient></defs><rect x="8" y="8" width="240" height="240" rx="54" fill="#102033"/><path d="M61 94V61h33M162 61h33v33M195 162v33h-33M94 195H61v-33" fill="none" stroke="url(#edge)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M87 169V87l41 43 41-43v82" fill="none" stroke="#F7FAFC" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M179 117h9m-9 19h9m-9 19h9" stroke="#67DCC6" stroke-width="7" stroke-linecap="round"/><circle cx="128" cy="130" r="5" fill="#67DCC6"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="104" viewBox="0 0 104 104" role="img">
+<title>MetalScaler</title>
+<g transform="translate(1 2) scale(1)" >
+<path d="M0 81 24.5 26.5Q28 18 36 18Q44 18 47.5 26.5L50 32.5 39.5 57.5 36 49 23 81Z" fill="#20222D" />
+<path d="M32 81 56.5 26.5Q60 18 68 18Q76 18 79.5 26.5L81 30 58 81Z" fill="#20222D" />
+<path d="M84.5 39 102 81H80L73.5 64Z" fill="#5556BA" />
+</g>
+</svg>
