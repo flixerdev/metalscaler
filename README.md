@@ -191,6 +191,7 @@ Start a test session with `mstrace start --backend d3dmetal --dlss on --bottle S
 
 - A backend-independent core validates temporal inputs and tracks history resets. A backend can replace the original draw only after it commits output to the game’s GPU command stream.
 - A controlled D3D11 test on native DXMT verified downstream pixels for replacement, fallback on missing jitter, and replacement on the next frame. The test used a simple GPU copy backend and sampled one diagnostic pixel after D3D11 mip generation. This exercises the delivery contract independently of FSR.
+- **Real TAA pass verified in MSAAFilter 1.01.** ReShade API 20 identified the single-sample resolve at 1280 × 720, captured scene color, history and motion textures, and associated the depth texture from the earlier velocity pass. CPU-uploaded constants showed alternating ±0.125-pixel projection offsets and the corresponding jitter delta. A fixture backend suppressed one resolve draw and wrote a known marker. Diagnostic readback verified that the marker reached both the resolve target and the sample’s downstream history texture.
 - An independent Odyssey observer builds against ReShade API 20. It reports shader fingerprints and candidate texture bindings. The game’s projection jitter, motion packing and live pass replacement still need verification. [Reference mod and permissions](https://www.nexusmods.com/assassinscreedodyssey/mods/466?tab=description)
 
 ### Native FSR frame submission
