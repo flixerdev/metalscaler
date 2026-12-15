@@ -187,6 +187,12 @@ chmod +x /path/to/MetalScaler/tools/mstrace/mstrace.py
 
 Start a test session with `mstrace start --backend d3dmetal --dlss on --bottle Steam`; use `mstrace live`, `mstrace errors`, and `mstrace summary` while testing, then `mstrace stop`. Full command reference and data handling notes are in the tool README.
 
+### Temporal interception
+
+- A backend-independent core validates temporal inputs and tracks history resets. A backend can replace the original draw only after it commits output to the game’s GPU command stream.
+- A controlled D3D11 test on native DXMT verified downstream pixels for replacement, fallback on missing jitter, and replacement on the next frame. The test used a simple GPU copy backend and sampled one diagnostic pixel after D3D11 mip generation. This exercises the delivery contract independently of FSR.
+- An independent Odyssey observer builds against ReShade API 20. It reports shader fingerprints and candidate texture bindings. The game’s projection jitter, motion packing and live pass replacement still need verification. [Reference mod and permissions](https://www.nexusmods.com/assassinscreedodyssey/mods/466?tab=description)
+
 ### Native FSR frame submission
 
 - **Verified in a standalone Metal harness.** An arm64 macOS process called FSR4Mac’s live V2 API directly and completed three FSR 4.1.2 INT8 Lite command buffers at 1280 × 720 input and output. MetalScaler Trace found the GPU capture, whose command stream contains a depth producer and an FSR encoder for each frame. The runtime library was built without MetalFX hooks or a MetalFX dependency. [FSR4Mac live API](https://github.com/UzenUPoZiTiV4ik/fsr4-native-macos/blob/ef6cb14b7b9170bc20df7bee17c4440540909869/src/live/fsr4_live.h)
