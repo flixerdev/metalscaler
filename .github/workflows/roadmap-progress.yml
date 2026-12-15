@@ -1,0 +1,46 @@
+name: Update roadmap progress
+on:
+  push:
+    paths:
+      - README.md
+      - .github/workflows/roadmap-progress.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: roadmap-progress
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Calculate progress
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p = Path("README.md")
+          text = p.read_text()
+          start = text.index("## Development progress")
+          end = text.index("\n## ", start + 1)
+          section = text[start:end]
+          statuses = re.findall(r"^\| .+? \| (Complete|In progress|Planned) \|$", section, re.M)
+          if not statuses:
+              raise SystemExit("No roadmap milestones found")
+          done = statuses.count("Complete")
+          total = len(statuses)
+          percent = round(100 * done / total)
+          filled = round(20 * done / total)
+          section = re.sub(r"roadmap-\d+%25-", f"roadmap-{percent}%25-", section)
+          section = re.sub(r"`[█░]+` \*\*\d+% — \d+ of \d+ milestones validated\*\*", f"`{'█'*filled}{'░'*(20-filled)}` **{percent}% — {done} of {total} milestones validated**", section)
+          p.write_text(text[:start] + section + text[end:])
+          PY
+      - name: Commit changed progress
+        run: |
+          if git diff --quiet -- README.md; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "Update roadmap progress"
+          git push
