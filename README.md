@@ -7,9 +7,30 @@
 
 MetalScaler explores temporal image reconstruction for Direct3D 11 games running on macOS through Wine and CrossOver. The initial goal is to determine whether MetalFX can use the game’s color, depth and motion data before presentation.
 
-**Research stage.** The repository contains technical findings and a minimal C++20 library. Live rendering, game compatibility and performance remain unverified.
+**Research stage.** Controlled native FSR and D3D11/DXMT GPU execution have been validated; real-game integration and performance remain unverified.
 
 [Where to contribute](#where-to-contribute) · [Backend research](#backend-and-api-research) · [Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
+
+## Development progress
+
+![Roadmap progress](https://img.shields.io/badge/roadmap-40%25-238636?style=flat-square) ![Stage](https://img.shields.io/badge/stage-active%20research-0969da?style=flat-square) ![Target](https://img.shields.io/badge/target-D3D11%20%2F%20Apple%20Silicon-8250df?style=flat-square)
+
+`████████░░░░░░░░░░░░` **40% — 4 of 10 milestones validated**
+
+| Milestone | Status |
+| --- | --- |
+| Odyssey add-on static analysis | Complete |
+| Standalone native FSR submission | Complete |
+| GPU fence handoff | Complete |
+| Controlled D3D11 → DXMT → FSR execution | Complete |
+| Real TAA pass interception | In progress |
+| Real motion vectors and projection jitter validation | Planned |
+| Safe TAA output replacement and fallback | Planned |
+| Game-resolution upscaling validation | Planned |
+| Odyssey runtime and performance validation | Planned |
+| First stable public release | Planned |
+
+Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Controlled tests are not proof of working Odyssey integration. The badge and bar are maintained with the roadmap until automated tracking is enabled.
 
 ## macOS app concept
 
