@@ -15,9 +15,9 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 
 <img src="assets/development-progress.svg" width="100%" alt="MetalScaler development roadmap">
 
-![Roadmap progress](https://img.shields.io/badge/roadmap-40%25-238636?style=flat-square) ![Stage](https://img.shields.io/badge/stage-active%20research-0969da?style=flat-square) ![Target](https://img.shields.io/badge/target-D3D11%20%2F%20Apple%20Silicon-8250df?style=flat-square)
+![Roadmap progress](https://img.shields.io/badge/roadmap-50%25-238636?style=flat-square) ![Stage](https://img.shields.io/badge/stage-active%20research-0969da?style=flat-square) ![Target](https://img.shields.io/badge/target-D3D11%20%2F%20Apple%20Silicon-8250df?style=flat-square)
 
-`████████░░░░░░░░░░░░` **40% — 4 of 10 milestones validated**
+`██████████░░░░░░░░░░` **50% — 5 of 10 milestones validated**
 
 | Milestone | Status |
 | --- | --- |
@@ -25,14 +25,39 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 | Standalone native FSR submission | Complete |
 | GPU fence handoff | Complete |
 | Controlled D3D11 → DXMT → FSR execution | Complete |
-| Real TAA pass interception | In progress |
-| Real motion vectors and projection jitter validation | Planned |
-| Safe TAA output replacement and fallback | Planned |
+| Real TAA pass interception | Complete |
+| Real motion vectors and projection jitter validation | In progress |
+| Safe TAA output replacement and fallback | In progress |
 | Game-resolution upscaling validation | Planned |
 | Odyssey runtime and performance validation | Planned |
 | First stable public release | Planned |
 
 Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge, bar and metallic SVG dashboard whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
+
+## Latest development — December 15, 2026
+
+> **Research milestone:** Real TAA interception and downstream output replacement verified in MSAAFilter 1.01. Native FSR execution has separately been validated through DXMT. These paths have not yet been combined in Odyssey.
+
+### Temporal interception
+
+- A backend-independent core validates temporal inputs and tracks history resets. A backend can replace the original draw only after it commits output to the game’s GPU command stream.
+- A controlled D3D11 test on native DXMT verified downstream pixels for replacement, fallback on missing jitter, and replacement on the next frame. The test used a simple GPU copy backend and sampled one diagnostic pixel after D3D11 mip generation. This exercises the delivery contract independently of FSR.
+- **Real TAA pass verified in MSAAFilter 1.01.** ReShade API 20 identified the single-sample resolve at 1280 × 720, captured scene color, history and motion textures, and associated the depth texture from the earlier velocity pass. CPU-uploaded constants showed alternating ±0.125-pixel projection offsets and the corresponding jitter delta. A fixture backend suppressed one resolve draw and wrote a known marker. Diagnostic readback verified that the marker reached both the resolve target and the sample’s downstream history texture.
+- An independent Odyssey observer builds against ReShade API 20. It reports shader fingerprints and candidate texture bindings. The game’s projection jitter, motion packing and live pass replacement still need verification. [Reference mod and permissions](https://www.nexusmods.com/assassinscreedodyssey/mods/466?tab=description)
+
+- **Odyssey startup isolation.** With official ReShade 6.8.0 and the passive observer installed, Odyssey initialized D3D11 and registered the add-on, then exited with an access violation before ReShade logged a swapchain. With both files removed, the game started and remained running on D3DMetal. The next observer build also tracks render bindings on deferred D3D11 contexts and can report candidate jitter values from matching pixel shader constant buffers. Those candidates still need validation in Odyssey. ReShade-only attempts stopped in the launcher before D3D11 initialized, so they have not isolated the crash. The passive observer now also records deferred command-list order to check whether a submitted composite reads the TAA output. No Odyssey TAA draw has been confirmed.
+
+### Native FSR frame submission
+
+- **Verified in a standalone Metal harness.** An arm64 macOS process called FSR4Mac’s live V2 API directly and completed three FSR 4.1.2 INT8 Lite command buffers at 1280 × 720 input and output. MetalScaler Trace found the GPU capture, whose command stream contains a depth producer and an FSR encoder for each frame. The runtime library was built without MetalFX hooks or a MetalFX dependency. [FSR4Mac live API](https://github.com/UzenUPoZiTiV4ik/fsr4-native-macos/blob/ef6cb14b7b9170bc20df7bee17c4440540909869/src/live/fsr4_live.h)
+- **Input formats exercised.** The harness used synthetic RGBA16F color, D32_FLOAT depth and RG16_SNORM motion, matching the formats expected from the single sample MSAAFilter resolve. The trace also shows a depth conversion pipeline in FSR4Mac. A follow-up capture shows a GPU post-processing pass sampling the FSR output on the same command buffer, with Metal validation enabled. Real motion, projection jitter, and output consumption remain to be verified in the D3D11 sample.
+- **GPU fence handoff verified in the standalone harness.** An experimental FSR4Mac build took explicit input and output Metal fences around its compute encoder. Three 1280 × 720 frames completed with untracked textures and Metal API and shader validation enabled. A separate GPU capture recorded the depth producer, FSR encoder, and downstream reader. The test used the same command buffer throughout and performed no application CPU texture readback.
+- **Verified from a controlled D3D11 application.** An opt-in arm64 Mach-O build of DXMT completed three native-resolution FSR 4.1.2 frames at 1280 × 720 with Metal API validation enabled. D3D11 generated the color, depth, and motion textures. The GPU trace shows the DXMT input fence pass, FSR encoder, output fence pass, and D3D11 mip generation in sequence for each frame. The path submits the D3D11 resources directly through DXMT and uses no DLSS, NGX, NVAPI, MetalFX scaler, or application CPU texture readback.
+- **Game integration remains open.** The controlled test uses a moving rectangle, uniform depth, and zero projection jitter. It creates its resolve target with D3D11 UAV binding so FSR can write to it directly. The next steps are to capture a real TAA pass, validate its projection jitter and motion conventions, and confirm output consumption in CrossOver. Odyssey remains untested with native FSR. [DXMT encoder](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/dxmt/dxmt_context.cpp#L1195-L1216)
+
+### MSAAFilter/ReShade test status
+
+A D3DMetal test session captured ReShade startup and swapchain diagnostics from MSAAFilter. ReShade created its runtime and emitted the expected D3D11 factory warning; the capture contained 147 ReShade events, two DXGI library load messages and two grouped warnings. This confirms log collection in the test bottle. It does not yet verify the TAA resolve inputs: the current run did not load the probe add-on, and no texture formats, motion vectors or jitter values were captured. No NGX calls or GPU capture are claimed. See [the test record](docs/testing/msaa-filter-reshade.md).
 
 ## macOS app concept
 
@@ -188,24 +213,3 @@ chmod +x /path/to/MetalScaler/tools/mstrace/mstrace.py
 ```
 
 Start a test session with `mstrace start --backend d3dmetal --dlss on --bottle Steam`; use `mstrace live`, `mstrace errors`, and `mstrace summary` while testing, then `mstrace stop`. Full command reference and data handling notes are in the tool README.
-
-### Temporal interception
-
-- A backend-independent core validates temporal inputs and tracks history resets. A backend can replace the original draw only after it commits output to the game’s GPU command stream.
-- A controlled D3D11 test on native DXMT verified downstream pixels for replacement, fallback on missing jitter, and replacement on the next frame. The test used a simple GPU copy backend and sampled one diagnostic pixel after D3D11 mip generation. This exercises the delivery contract independently of FSR.
-- **Real TAA pass verified in MSAAFilter 1.01.** ReShade API 20 identified the single-sample resolve at 1280 × 720, captured scene color, history and motion textures, and associated the depth texture from the earlier velocity pass. CPU-uploaded constants showed alternating ±0.125-pixel projection offsets and the corresponding jitter delta. A fixture backend suppressed one resolve draw and wrote a known marker. Diagnostic readback verified that the marker reached both the resolve target and the sample’s downstream history texture.
-- An independent Odyssey observer builds against ReShade API 20. It reports shader fingerprints and candidate texture bindings. The game’s projection jitter, motion packing and live pass replacement still need verification. [Reference mod and permissions](https://www.nexusmods.com/assassinscreedodyssey/mods/466?tab=description)
-
-- **Odyssey startup isolation.** With official ReShade 6.8.0 and the passive observer installed, Odyssey initialized D3D11 and registered the add-on, then exited with an access violation before ReShade logged a swapchain. With both files removed, the game started and remained running on D3DMetal. The next observer build also tracks render bindings on deferred D3D11 contexts and can report candidate jitter values from matching pixel shader constant buffers. Those candidates still need validation in Odyssey. ReShade-only attempts stopped in the launcher before D3D11 initialized, so they have not isolated the crash. The passive observer now also records deferred command-list order to check whether a submitted composite reads the TAA output. No Odyssey TAA draw has been confirmed.
-
-### Native FSR frame submission
-
-- **Verified in a standalone Metal harness.** An arm64 macOS process called FSR4Mac’s live V2 API directly and completed three FSR 4.1.2 INT8 Lite command buffers at 1280 × 720 input and output. MetalScaler Trace found the GPU capture, whose command stream contains a depth producer and an FSR encoder for each frame. The runtime library was built without MetalFX hooks or a MetalFX dependency. [FSR4Mac live API](https://github.com/UzenUPoZiTiV4ik/fsr4-native-macos/blob/ef6cb14b7b9170bc20df7bee17c4440540909869/src/live/fsr4_live.h)
-- **Input formats exercised.** The harness used synthetic RGBA16F color, D32_FLOAT depth and RG16_SNORM motion, matching the formats expected from the single sample MSAAFilter resolve. The trace also shows a depth conversion pipeline in FSR4Mac. A follow-up capture shows a GPU post-processing pass sampling the FSR output on the same command buffer, with Metal validation enabled. Real motion, projection jitter, and output consumption remain to be verified in the D3D11 sample.
-- **GPU fence handoff verified in the standalone harness.** An experimental FSR4Mac build took explicit input and output Metal fences around its compute encoder. Three 1280 × 720 frames completed with untracked textures and Metal API and shader validation enabled. A separate GPU capture recorded the depth producer, FSR encoder, and downstream reader. The test used the same command buffer throughout and performed no application CPU texture readback.
-- **Verified from a controlled D3D11 application.** An opt-in arm64 Mach-O build of DXMT completed three native-resolution FSR 4.1.2 frames at 1280 × 720 with Metal API validation enabled. D3D11 generated the color, depth, and motion textures. The GPU trace shows the DXMT input fence pass, FSR encoder, output fence pass, and D3D11 mip generation in sequence for each frame. The path submits the D3D11 resources directly through DXMT and uses no DLSS, NGX, NVAPI, MetalFX scaler, or application CPU texture readback.
-- **Game integration remains open.** The controlled test uses a moving rectangle, uniform depth, and zero projection jitter. It creates its resolve target with D3D11 UAV binding so FSR can write to it directly. The next steps are to capture a real TAA pass, validate its projection jitter and motion conventions, and confirm output consumption in CrossOver. Odyssey remains untested with native FSR. [DXMT encoder](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/dxmt/dxmt_context.cpp#L1195-L1216)
-
-### MSAAFilter/ReShade test status
-
-A D3DMetal test session captured ReShade startup and swapchain diagnostics from MSAAFilter. ReShade created its runtime and emitted the expected D3D11 factory warning; the capture contained 147 ReShade events, two DXGI library load messages and two grouped warnings. This confirms log collection in the test bottle. It does not yet verify the TAA resolve inputs: the current run did not load the probe add-on, and no texture formats, motion vectors or jitter values were captured. No NGX calls or GPU capture are claimed. See [the test record](docs/testing/msaa-filter-reshade.md).
