@@ -30,7 +30,7 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 | Odyssey runtime and performance validation | Planned |
 | First stable public release | Planned |
 
-Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Controlled tests are not proof of working Odyssey integration. The badge and bar are maintained with the roadmap until automated tracking is enabled.
+Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge and bar whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
 
 ## macOS app concept
 
