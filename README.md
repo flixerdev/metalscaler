@@ -166,6 +166,12 @@ chmod +x /path/to/MetalScaler/tools/mstrace/mstrace.py
 
 Start a test session with `mstrace start --backend d3dmetal --dlss on --bottle Steam`; use `mstrace live`, `mstrace errors`, and `mstrace summary` while testing, then `mstrace stop`. Full command reference and data handling notes are in the tool README.
 
+### Native FSR frame submission
+
+- **Verified in a standalone Metal harness.** An arm64 macOS process called FSR4Mac’s live V2 API directly and completed three FSR 4.1.2 INT8 Lite command buffers at 1280 × 720 input and output. MetalScaler Trace found the GPU capture, whose command stream contains a depth producer and an FSR encoder for each frame. The runtime library was built without MetalFX hooks or a MetalFX dependency. [FSR4Mac live API](https://github.com/UzenUPoZiTiV4ik/fsr4-native-macos/blob/ef6cb14b7b9170bc20df7bee17c4440540909869/src/live/fsr4_live.h)
+- **Input formats exercised.** The harness used synthetic RGBA16F color, D32_FLOAT depth and RG16_SNORM motion, matching the formats expected from the single sample MSAAFilter resolve. The trace also shows a depth conversion pipeline in FSR4Mac. The harness establishes format acceptance and GPU completion. Real motion, projection jitter, and downstream image consumption remain to be verified in the D3D11 sample.
+- **DXMT integration is open.** DXMT’s existing temporal path resolves D3D11 textures to Metal and brackets the MetalFX encode with fences. A direct FSR submission needs a backend entry point that preserves those resource dependencies around the FSR passes and returns the output to the sample’s post-processing. The sample’s velocity buffer stores normalized current-minus-previous vectors, so the signed scale and actual projection jitter need validation at that boundary. Odyssey remains untested with native FSR. [DXMT encoder](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/dxmt/dxmt_context.cpp#L1195-L1216)
+
 ### MSAAFilter/ReShade test status
 
 A D3DMetal test session captured ReShade startup and swapchain diagnostics from MSAAFilter. ReShade created its runtime and emitted the expected D3D11 factory warning; the capture contained 147 ReShade events, two DXGI library load messages and two grouped warnings. This confirms log collection in the test bottle. It does not yet verify the TAA resolve inputs: the current run did not load the probe add-on, and no texture formats, motion vectors or jitter values were captured. No NGX calls or GPU capture are claimed. See [the test record](docs/testing/msaa-filter-reshade.md).
