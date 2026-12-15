@@ -13,6 +13,8 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 
 ## Development progress
 
+<img src="assets/development-progress.svg" width="100%" alt="MetalScaler development roadmap">
+
 ![Roadmap progress](https://img.shields.io/badge/roadmap-40%25-238636?style=flat-square) ![Stage](https://img.shields.io/badge/stage-active%20research-0969da?style=flat-square) ![Target](https://img.shields.io/badge/target-D3D11%20%2F%20Apple%20Silicon-8250df?style=flat-square)
 
 `████████░░░░░░░░░░░░` **40% — 4 of 10 milestones validated**
@@ -30,7 +32,7 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 | Odyssey runtime and performance validation | Planned |
 | First stable public release | Planned |
 
-Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge and bar whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
+Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge, bar and metallic SVG dashboard whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
 
 ## macOS app concept
 
