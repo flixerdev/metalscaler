@@ -152,3 +152,20 @@ cmake --build build
 The build produces the `metalscaler_core` static library. The [public header](include/metalscaler/version.hpp) and [implementation](src/version.cpp) define its current scope.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [LGPL 2.1](LICENSE)
+
+
+## MetalScaler Trace
+
+[MetalScaler Trace (mstrace)](tools/mstrace/README.md) is a local Python CLI for recording CrossOver, Wine, ReShade, NGX, NVAPI, DXMT and D3DMetal diagnostics. It preserves raw logs locally and creates concise, redacted summaries. Install it with:
+
+```sh
+mkdir -p ~/.local/bin
+ln -s /path/to/MetalScaler/tools/mstrace/mstrace.py ~/.local/bin/mstrace
+chmod +x /path/to/MetalScaler/tools/mstrace/mstrace.py
+```
+
+Start a test session with `mstrace start --backend d3dmetal --dlss on --bottle Steam`; use `mstrace live`, `mstrace errors`, and `mstrace summary` while testing, then `mstrace stop`. Full command reference and data handling notes are in the tool README.
+
+### MSAAFilter/ReShade test status
+
+A D3DMetal test session captured ReShade startup and swapchain diagnostics from MSAAFilter. ReShade created its runtime and emitted the expected D3D11 factory warning; the capture contained 147 ReShade events, two DXGI library load messages and two grouped warnings. This confirms log collection in the test bottle. It does not yet verify the TAA resolve inputs: the current run did not load the probe add-on, and no texture formats, motion vectors or jitter values were captured. No NGX calls or GPU capture are claimed. See [the test record](docs/testing/msaa-filter-reshade.md).
