@@ -4,6 +4,7 @@ on:
     paths:
       - README.md
       - .github/workflows/roadmap-progress.yml
+      - tools/render-roadmap.py
   workflow_dispatch:
 permissions:
   contents: write
@@ -36,11 +37,13 @@ jobs:
           section = re.sub(r"`[█░]+` \*\*\d+% — \d+ of \d+ milestones validated\*\*", f"`{'█'*filled}{'░'*(20-filled)}` **{percent}% — {done} of {total} milestones validated**", section)
           p.write_text(text[:start] + section + text[end:])
           PY
+      - name: Render metallic dashboard
+        run: python3 tools/render-roadmap.py
       - name: Commit changed progress
         run: |
-          if git diff --quiet -- README.md; then exit 0; fi
+          git add README.md assets/development-progress.svg
+          if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md
           git commit -m "Update roadmap progress"
           git push
