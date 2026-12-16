@@ -7,9 +7,9 @@
 
 MetalScaler explores temporal image reconstruction for Direct3D 11 games running on macOS through Wine and CrossOver. It investigates how existing TAA passes can supply color, depth, motion and projection jitter to native reconstruction backends, including FSR through an experimental DXMT bridge.
 
-**Research stage.** Native FSR 4.1.2 temporal upscaling from 720p to 1080p has been verified in MSAAFilter 1.01, including full-resolution presentation and safe fallback. Real-game integration and gaming performance improvements remain unverified. The public repository is a research scaffold; the experimental implementation is not yet distributed.
+**Research stage.** Native FSR 4.1.2 temporal upscaling from 720p to 1080p has been verified in MSAAFilter 1.01, including full-resolution presentation and safe fallback. Live FSR4 execution and short-burst on-screen delivery have now been verified in Captain Spirit through DXMT. Genuine 1080p game presentation and gaming performance improvements remain unverified. The public repository is a research scaffold; the experimental implementation is not yet distributed.
 
-[Latest research pre-release — v0.2.0-alpha.2](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.2)
+[Latest research pre-release — v0.2.0-alpha.3](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.3)
 
 [Where to contribute](#where-to-contribute) · [Backend research](#backend-and-api-research) · [Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
 
@@ -34,9 +34,30 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 | Odyssey runtime and performance validation | Planned |
 | First stable public release | Planned |
 
-Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Motion/jitter and fallback milestones are validated in controlled samples. Full-resolution upscaling is verified in MSAAFilter, but game-resolution validation remains open until an actual game is tested. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge, bar and metallic SVG dashboard whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
+Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Motion/jitter and fallback milestones are validated in controlled samples. Full-resolution upscaling is verified in MSAAFilter, but game-resolution validation remains open until full-resolution presentation is verified in an actual game. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge, bar and metallic SVG dashboard whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
 
 ## Latest development — December 16, 2026
+
+> **First real-game FSR4 display validation:** Captain Spirit (Direct3D 11 / DXMT) now delivers native FSR4 output through the experimental MetalScaler bridge.
+
+[Read the latest pre-release — v0.2.0-alpha.3](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.3)
+
+- Stationary gameplay and camera pan: 12/12 delivered frames each.
+- Disabled delivery preserved original rendering; injected invalid output triggered one fallback followed by 11 successful deliveries.
+- Upstream FSR4Mac 4.1.2 Lite inference code and model weights are retained through a locally adapted fenced provider.
+- Native Metal textures remain GPU-resident; the display handoff is backend-independent.
+
+| Apple M4 timing (warm stationary trace, 12 frames) | Median |
+| --- | ---: |
+| FSR4 GPU compute | 5.535 ms |
+| Checked resolve | 0.593 ms |
+| Status-copy completion to consumer encoding (includes CPU scheduling) | 1.339 ms |
+
+**Current limitation:** 720p input is reconstructed into a complete 1080p HDR texture, then resolved back into the game's 720p post-processing path. Genuine 1080p presentation and sustained gameplay performance remain unverified. The diagnostic path still uses synchronous reads, staging copies and a final flush. These pass timings are not directly comparable to the earlier whole-command-buffer benchmarks below.
+
+**Next priority:** MetalFX Temporal through the shared adapter, followed by full-resolution presentation, reduced synchronization overhead and comparative benchmarking.
+
+## Earlier controlled-sample development — December 16, 2026
 
 > **Research milestone:** Native FSR 4.1.2 Lite now reconstructs real 1280 × 720 MSAAFilter TAA inputs into a 1920 × 1080 output through the experimental DXMT bridge, delivered to the sample’s full-resolution tone mapper and swap chain.
 
@@ -45,7 +66,7 @@ Progress counts equally weighted roadmap milestones, not estimated engineering e
 ### End-to-end temporal reconstruction
 
 - Native-resolution and 720p-to-1080p reconstruction verified with real color, depth, motion and projection jitter.
-- Normal rendering no longer requires synchronous diagnostic GPU readback; diagnostic readback remains optional.
+- In the controlled MSAAFilter sample, normal rendering no longer requires synchronous diagnostic GPU readback; diagnostic readback remains optional. The Captain Spirit prototype still uses synchronous diagnostic reads.
 - Original TAA is deferred and skipped on accepted FSR submissions. Rejected submissions preserve the original rendering path.
 - Compatible resolve and history outputs are written together, with GPU fences and resource ownership preserved.
 - Metal captures confirm FSR execution and downstream delivery. History and bloom still use 720p compatibility textures.
@@ -78,9 +99,7 @@ Earlier settled static-scene tests measured 36.79 dB PSNR against native 1080p T
 
 ### First real-game candidate — Captain Spirit
 
-Captain Spirit is installed in an isolated Steam/Wine test prefix. The experimental DXMT DXGI and WineMetal modules loaded, but a repeated Wine synchronization timeout prevented D3D11 initialization and gameplay. FSR and fixture hooks were disabled. The root cause is unconfirmed; no real-game TAA interception or FSR execution is claimed.
-
-Next steps: establish a stock-DXMT baseline, isolate the startup issue, passively identify real-game temporal inputs, and then validate reconstruction and performance. Further profiling should distinguish FSR provider execution from dependency stalls before changing synchronization.
+The earlier Wine startup synchronization blocker was overcome in an isolated test environment. Subsequent captures validated real gameplay inputs, live FSR4 execution and short-burst display delivery as documented above. Full-resolution game presentation remains open.
 
 **Distribution status:** Research only. The experimental bridge, binaries, captures and private recovery archives are not included in the public repository or release. No playable installation is available yet.
 
