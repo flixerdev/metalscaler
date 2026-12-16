@@ -7,7 +7,9 @@
 
 MetalScaler explores temporal image reconstruction for Direct3D 11 games running on macOS through Wine and CrossOver. It investigates how existing TAA passes can supply color, depth, motion and projection jitter to native reconstruction backends, including FSR through an experimental DXMT bridge.
 
-**Research stage.** Native FSR 4.1.2 temporal upscaling from 720p to 1080p has been verified in MSAAFilter 1.01, including full-resolution presentation and safe fallback. Live FSR4 execution and short-burst on-screen delivery have now been verified in Captain Spirit through DXMT. Genuine 1080p game presentation and gaming performance improvements remain unverified. The public repository is a research scaffold; the experimental implementation is not yet distributed.
+**Latest milestone — first in-game FSR4 display validation.** Captain Spirit (D3D11 / DXMT) successfully displayed FSR4-reconstructed frames in two 12-frame gameplay bursts, including a camera pan. Warm median FSR4 GPU compute on Apple M4: **5.535 ms**. The prototype reconstructs 720p to 1080p internally, then resolves back to the game's 720p display path. Full-resolution game presentation and FPS gains are not yet verified.
+
+**Next priority:** MetalFX Temporal integration. The public repository remains a research scaffold; no playable experimental build is distributed.
 
 [Latest research pre-release — v0.2.0-alpha.3](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.3)
 
@@ -17,9 +19,9 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 
 <img src="assets/development-progress.svg" width="100%" alt="MetalScaler development roadmap">
 
-![Roadmap progress](https://img.shields.io/badge/roadmap-70%25-238636?style=flat-square) ![Stage](https://img.shields.io/badge/stage-active%20research-0969da?style=flat-square) ![Target](https://img.shields.io/badge/target-D3D11%20%2F%20Apple%20Silicon-8250df?style=flat-square)
+![Roadmap progress](https://img.shields.io/badge/roadmap-73%25-238636?style=flat-square) ![Stage](https://img.shields.io/badge/stage-active%20research-0969da?style=flat-square) ![Target](https://img.shields.io/badge/target-D3D11%20%2F%20Apple%20Silicon-8250df?style=flat-square)
 
-`██████████████░░░░░░` **70% — 7 of 10 milestones validated**
+`███████████████░░░░░` **73% — 8 of 11 milestones validated**
 
 | Milestone | Status |
 | --- | --- |
@@ -30,11 +32,12 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 | Real TAA pass interception | Complete |
 | Real motion vectors and projection jitter validation | Complete |
 | Safe TAA output replacement and fallback | Complete |
-| Game-resolution upscaling validation | In progress |
+| First real-game FSR4 display delivery and fallback | Complete |
+| Full-resolution game presentation and upscaling validation | In progress |
 | Odyssey runtime and performance validation | Planned |
 | First stable public release | Planned |
 
-Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Motion/jitter and fallback milestones are validated in controlled samples. Full-resolution upscaling is verified in MSAAFilter, but game-resolution validation remains open until full-resolution presentation is verified in an actual game. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge, bar and metallic SVG dashboard whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
+Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Motion/jitter and fallback were validated in controlled samples; short-burst display delivery and fallback have additionally been verified in Captain Spirit. The roadmap now tracks that milestone separately from full-resolution game presentation. Full-resolution upscaling is verified in MSAAFilter, but game-resolution validation remains open until full-resolution presentation is verified in an actual game. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge, bar and metallic SVG dashboard whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
 
 ## Latest development — December 16, 2026
 
