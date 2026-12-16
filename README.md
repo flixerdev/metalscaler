@@ -5,9 +5,11 @@
 
 # MetalScaler
 
-MetalScaler explores temporal image reconstruction for Direct3D 11 games running on macOS through Wine and CrossOver. The initial goal is to determine whether MetalFX can use the game’s color, depth and motion data before presentation.
+MetalScaler explores temporal image reconstruction for Direct3D 11 games running on macOS through Wine and CrossOver. It investigates how existing TAA passes can supply color, depth, motion and projection jitter to native reconstruction backends, including FSR through an experimental DXMT bridge.
 
-**Research stage.** Controlled native FSR and D3D11/DXMT GPU execution have been validated; real-game integration and performance remain unverified.
+**Research stage.** Native FSR 4.1.2 temporal upscaling from 720p to 1080p has been verified in MSAAFilter 1.01, including full-resolution presentation and safe fallback. Real-game integration and gaming performance improvements remain unverified. The public repository is a research scaffold; the experimental implementation is not yet distributed.
+
+[Latest research pre-release — v0.2.0-alpha.2](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.2)
 
 [Where to contribute](#where-to-contribute) · [Backend research](#backend-and-api-research) · [Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
 
@@ -15,9 +17,9 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 
 <img src="assets/development-progress.svg" width="100%" alt="MetalScaler development roadmap">
 
-![Roadmap progress](https://img.shields.io/badge/roadmap-50%25-238636?style=flat-square) ![Stage](https://img.shields.io/badge/stage-active%20research-0969da?style=flat-square) ![Target](https://img.shields.io/badge/target-D3D11%20%2F%20Apple%20Silicon-8250df?style=flat-square)
+![Roadmap progress](https://img.shields.io/badge/roadmap-70%25-238636?style=flat-square) ![Stage](https://img.shields.io/badge/stage-active%20research-0969da?style=flat-square) ![Target](https://img.shields.io/badge/target-D3D11%20%2F%20Apple%20Silicon-8250df?style=flat-square)
 
-`██████████░░░░░░░░░░` **50% — 5 of 10 milestones validated**
+`██████████████░░░░░░` **70% — 7 of 10 milestones validated**
 
 | Milestone | Status |
 | --- | --- |
@@ -26,15 +28,63 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 | GPU fence handoff | Complete |
 | Controlled D3D11 → DXMT → FSR execution | Complete |
 | Real TAA pass interception | Complete |
-| Real motion vectors and projection jitter validation | In progress |
-| Safe TAA output replacement and fallback | In progress |
-| Game-resolution upscaling validation | Planned |
+| Real motion vectors and projection jitter validation | Complete |
+| Safe TAA output replacement and fallback | Complete |
+| Game-resolution upscaling validation | In progress |
 | Odyssey runtime and performance validation | Planned |
 | First stable public release | Planned |
 
-Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge, bar and metallic SVG dashboard whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
+Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Motion/jitter and fallback milestones are validated in controlled samples. Full-resolution upscaling is verified in MSAAFilter, but game-resolution validation remains open until an actual game is tested. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge, bar and metallic SVG dashboard whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
 
-## Latest development — December 15, 2026
+## Latest development — December 16, 2026
+
+> **Research milestone:** Native FSR 4.1.2 Lite now reconstructs real 1280 × 720 MSAAFilter TAA inputs into a 1920 × 1080 output through the experimental DXMT bridge, delivered to the sample’s full-resolution tone mapper and swap chain.
+
+[Read the full research pre-release — v0.2.0-alpha.2](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.2)
+
+### End-to-end temporal reconstruction
+
+- Native-resolution and 720p-to-1080p reconstruction verified with real color, depth, motion and projection jitter.
+- Normal rendering no longer requires synchronous diagnostic GPU readback; diagnostic readback remains optional.
+- Original TAA is deferred and skipped on accepted FSR submissions. Rejected submissions preserve the original rendering path.
+- Compatible resolve and history outputs are written together, with GPU fences and resource ownership preserved.
+- Metal captures confirm FSR execution and downstream delivery. History and bloom still use 720p compatibility textures.
+
+### Stability and correctness
+
+| Test | Result |
+| --- | --- |
+| Consecutive frames at each resolution | 180/180 |
+| Controlled motion comparisons after optimization | 320/320 byte-identical to the previous implementation |
+| Extended run | 1,498/1,498 accepted submissions completed; two intentional fallback cases handled |
+| Forced rejection | Pixel-exact original TAA resolve and final image |
+| History reset, resize and restoration | Passed |
+| Resource retirement, clean shutdown and Metal API validation | Passed |
+
+Controlled projection motion covered two velocities, reversal and stopping. These comparisons establish equivalence to the prior implementation, not freedom from artifacts during natural gameplay. Local recovery archives were restored and offline verification reports reproduced.
+
+### Performance — Apple M4
+
+MSAAFilter, 1280 × 720 input / 1920 × 1080 output, FSR 4.1.2 Lite. Benchmarks used 210 frames with 30 warm-up frames excluded, as reported by the development tests.
+
+| Median GPU command-buffer time | Before optimization | After optimization | Reduction |
+| --- | ---: | ---: | ---: |
+| Metal validation disabled | 11.392 ms | 10.945 ms | 3.9% |
+| Metal validation enabled | 11.240 ms | 11.014 ms | 2.0% |
+
+Presentation remained near 60 FPS. **No FPS improvement has been demonstrated.** The FSR path remains more expensive than native 1080p TAA in this lightweight sample (earlier validation-enabled baseline: 6.87 ms). FSR execution and its dependencies remain the largest measured reconstruction cost, approximately 5.21 ms; overlapping GPU pass timings must not be summed.
+
+Earlier settled static-scene tests measured 36.79 dB PSNR against native 1080p TAA, compared with 34.68 dB for bilinear 720p TAA. Mean absolute error was worse, so quality results are mixed. Natural camera motion, game-specific performance and extended thermal testing remain open.
+
+### First real-game candidate — Captain Spirit
+
+Captain Spirit is installed in an isolated Steam/Wine test prefix. The experimental DXMT DXGI and WineMetal modules loaded, but a repeated Wine synchronization timeout prevented D3D11 initialization and gameplay. FSR and fixture hooks were disabled. The root cause is unconfirmed; no real-game TAA interception or FSR execution is claimed.
+
+Next steps: establish a stock-DXMT baseline, isolate the startup issue, passively identify real-game temporal inputs, and then validate reconstruction and performance. Further profiling should distinguish FSR provider execution from dependency stalls before changing synchronization.
+
+**Distribution status:** Research only. The experimental bridge, binaries, captures and private recovery archives are not included in the public repository or release. No playable installation is available yet.
+
+## Previous development — December 15, 2026
 
 > **Research milestone:** Real TAA interception and downstream output replacement verified in MSAAFilter 1.01. Native FSR execution has separately been validated through DXMT. These paths have not yet been combined in Odyssey.
 
@@ -53,7 +103,7 @@ Progress counts equally weighted roadmap milestones, not estimated engineering e
 - **Input formats exercised.** The harness used synthetic RGBA16F color, D32_FLOAT depth and RG16_SNORM motion, matching the formats expected from the single sample MSAAFilter resolve. The trace also shows a depth conversion pipeline in FSR4Mac. A follow-up capture shows a GPU post-processing pass sampling the FSR output on the same command buffer, with Metal validation enabled. Real motion, projection jitter, and output consumption remain to be verified in the D3D11 sample.
 - **GPU fence handoff verified in the standalone harness.** An experimental FSR4Mac build took explicit input and output Metal fences around its compute encoder. Three 1280 × 720 frames completed with untracked textures and Metal API and shader validation enabled. A separate GPU capture recorded the depth producer, FSR encoder, and downstream reader. The test used the same command buffer throughout and performed no application CPU texture readback.
 - **Verified from a controlled D3D11 application.** An opt-in arm64 Mach-O build of DXMT completed three native-resolution FSR 4.1.2 frames at 1280 × 720 with Metal API validation enabled. D3D11 generated the color, depth, and motion textures. The GPU trace shows the DXMT input fence pass, FSR encoder, output fence pass, and D3D11 mip generation in sequence for each frame. The path submits the D3D11 resources directly through DXMT and uses no DLSS, NGX, NVAPI, MetalFX scaler, or application CPU texture readback.
-- **Game integration remains open.** The controlled test uses a moving rectangle, uniform depth, and zero projection jitter. It creates its resolve target with D3D11 UAV binding so FSR can write to it directly. The next steps are to capture a real TAA pass, validate its projection jitter and motion conventions, and confirm output consumption in CrossOver. Odyssey remains untested with native FSR. [DXMT encoder](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/dxmt/dxmt_context.cpp#L1195-L1216)
+- **Earlier controlled test (December 15).** The controlled test uses a moving rectangle, uniform depth, and zero projection jitter. It creates its resolve target with D3D11 UAV binding so FSR can write to it directly. At that stage, real TAA input validation and output consumption were still pending; the December 16 MSAAFilter results above supersede those sample limitations. Odyssey remains untested with native FSR. [DXMT encoder](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/dxmt/dxmt_context.cpp#L1195-L1216)
 
 ### MSAAFilter/ReShade test status
 
@@ -197,7 +247,7 @@ cmake -S . -B build
 cmake --build build
 ```
 
-The build produces the `metalscaler_core` static library. The [public header](include/metalscaler/version.hpp) and [implementation](src/version.cpp) define its current scope.
+The build produces the research scaffold `metalscaler_core` static library, not the private experimental upscaling implementation. The [public header](include/metalscaler/version.hpp) and [implementation](src/version.cpp) define its current scope.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [LGPL 2.1](LICENSE)
 
