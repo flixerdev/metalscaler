@@ -7,11 +7,11 @@
 
 MetalScaler explores temporal image reconstruction for Direct3D 11 games running on macOS through Wine and CrossOver. It investigates how existing TAA passes can supply color, depth, motion and projection jitter to native reconstruction backends, including MetalFX Temporal and native FSR through an experimental DXMT bridge.
 
-**Latest milestone — full-resolution in-game reconstruction and reduced synchronization overhead.** In the private Captain Spirit prototype, the shared CPU-upload optimization eliminated five steady-state blocking post-pass maps, improving submitted FPS by approximately **9.5% with MetalFX** and **19–20% with FSR 4.1.2 Lite** in clean paired tests at 720p input / 1080p output on Apple M4.
+**Earlier milestone — full-resolution in-game reconstruction and reduced synchronization overhead.** In the private Captain Spirit prototype, the shared CPU-upload optimization eliminated five steady-state blocking post-pass maps, improving submitted FPS by approximately **9.5% with MetalFX** and **19–20% with FSR 4.1.2 Lite** in clean paired tests at 720p input / 1080p output on Apple M4.
 
-**Next priority:** TAA ingress optimization, followed by sustained stability and additional game validation. The public repository remains a research scaffold; no playable experimental build is distributed.
+**Next priority:** command-buffer synchronization profiling, followed by sustained stability and additional game validation. The public repository remains a research scaffold; no playable experimental build is distributed.
 
-[Latest research pre-release — v0.2.0-alpha.4](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.4)
+[Latest research pre-release — v0.2.0-alpha.5](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.5)
 
 [Where to contribute](#where-to-contribute) · [Backend research](#backend-and-api-research) · [Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
 
@@ -39,7 +39,28 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 
 Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Motion/jitter and fallback were validated in controlled samples; short-burst display delivery and fallback have additionally been verified in Captain Spirit. The roadmap now tracks that milestone separately from full-resolution game presentation. Full-resolution reconstruction and presentation have now been verified in the private Captain Spirit test path. This milestone does not establish stable release readiness, visual parity across all gameplay or broad compatibility. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge, bar and metallic SVG dashboard whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
 
-## Latest development — December 17, 2026
+## Latest development — December 17, 2026 · 15:04 CET (UTC+1)
+
+### TAA ingress optimization
+
+The private Captain Spirit prototype now bypasses both TAA ingress staging reads when current-frame CPU upload snapshots are eligible. All 48 same-draw comparisons matched byte for byte. Cold start retained staging on frame one, then used uploads for the next 11 frames.
+
+| Provider | Additional submitted FPS gain | Presented P95 before → after |
+| --- | ---: | --- |
+| MetalFX | +15.3–17.9% | 46.09–46.95 → 40.26–40.66 ms |
+| FSR4 4.1.2 Lite | +14.3–15.5% | 43.87–44.17 → 37.98–39.07 ms |
+
+Ingress CPU time fell from **4.97–5.33 ms to 0.014–0.016 ms/frame**. Eight sustained runs recorded **zero guard skips across 5,760 frames**. Stationary and moving temporal checks, exact accepted and forced-rejected pixels, resize recovery and same-process provider switching passed. Downstream post-pass maps occurred only at startup. Exact CPU present-fence wait was unavailable.
+
+![TAA ingress benchmark](assets/taa-ingress-2026-12-17.svg)
+
+These are additional gains against the already optimized post-pass path, not stock game TAA. Compounding the two stages suggests roughly +26–29% MetalFX and +36–39% FSR4 submitted FPS, but these are calculated estimates, not direct cumulative benchmarks. All bypasses remain opt-in. The earlier guard triggers remain unresolved despite clean latest runs.
+
+Next: profile command-buffer boundaries and present synchronization, then duplicate 1080p post-processing GPU costs. Informal MetalFX implementation estimate: ~85%; the separate roadmap remains 9/11 milestones (82%).
+
+[Research pre-release v0.2.0-alpha.5](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.5)
+
+## Earlier development — December 17, 2026
 
 > **Full-resolution in-game temporal reconstruction and shared pipeline optimization.** The private Captain Spirit prototype now presents 1280 × 720 gameplay through a 1920 × 1080 drawable, with both MetalFX Temporal and native FSR 4.1.2 Lite exercised.
 
