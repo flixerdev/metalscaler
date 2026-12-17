@@ -5,13 +5,13 @@
 
 # MetalScaler
 
-MetalScaler explores temporal image reconstruction for Direct3D 11 games running on macOS through Wine and CrossOver. It investigates how existing TAA passes can supply color, depth, motion and projection jitter to native reconstruction backends, including FSR through an experimental DXMT bridge.
+MetalScaler explores temporal image reconstruction for Direct3D 11 games running on macOS through Wine and CrossOver. It investigates how existing TAA passes can supply color, depth, motion and projection jitter to native reconstruction backends, including MetalFX Temporal and native FSR through an experimental DXMT bridge.
 
-**Latest milestone — first in-game FSR4 display validation.** Captain Spirit (D3D11 / DXMT) successfully displayed FSR4-reconstructed frames in two 12-frame gameplay bursts, including a camera pan. Warm median FSR4 GPU compute on Apple M4: **5.535 ms**. The prototype reconstructs 720p to 1080p internally, then resolves back to the game's 720p display path. Full-resolution game presentation and FPS gains are not yet verified.
+**Latest milestone — full-resolution in-game reconstruction and reduced synchronization overhead.** In the private Captain Spirit prototype, the shared CPU-upload optimization eliminated five steady-state blocking post-pass maps, improving submitted FPS by approximately **9.5% with MetalFX** and **19–20% with FSR 4.1.2 Lite** in clean paired tests at 720p input / 1080p output on Apple M4.
 
-**Next priority:** MetalFX Temporal integration. The public repository remains a research scaffold; no playable experimental build is distributed.
+**Next priority:** TAA ingress optimization, followed by sustained stability and additional game validation. The public repository remains a research scaffold; no playable experimental build is distributed.
 
-[Latest research pre-release — v0.2.0-alpha.3](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.3)
+[Latest research pre-release — v0.2.0-alpha.4](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.4)
 
 [Where to contribute](#where-to-contribute) · [Backend research](#backend-and-api-research) · [Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
 
@@ -19,9 +19,9 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 
 <img src="assets/development-progress.svg" width="100%" alt="MetalScaler development roadmap">
 
-![Roadmap progress](https://img.shields.io/badge/roadmap-73%25-238636?style=flat-square) ![Stage](https://img.shields.io/badge/stage-active%20research-0969da?style=flat-square) ![Target](https://img.shields.io/badge/target-D3D11%20%2F%20Apple%20Silicon-8250df?style=flat-square)
+![Roadmap progress](https://img.shields.io/badge/roadmap-82%25-238636?style=flat-square) ![Stage](https://img.shields.io/badge/stage-active%20research-0969da?style=flat-square) ![Target](https://img.shields.io/badge/target-D3D11%20%2F%20Apple%20Silicon-8250df?style=flat-square)
 
-`███████████████░░░░░` **73% — 8 of 11 milestones validated**
+`████████████████░░░░` **82% — 9 of 11 milestones validated**
 
 | Milestone | Status |
 | --- | --- |
@@ -33,13 +33,67 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 | Real motion vectors and projection jitter validation | Complete |
 | Safe TAA output replacement and fallback | Complete |
 | First real-game FSR4 display delivery and fallback | Complete |
-| Full-resolution game presentation and upscaling validation | In progress |
+| Full-resolution game presentation and upscaling validation in Captain Spirit | Complete |
 | Odyssey runtime and performance validation | Planned |
 | First stable public release | Planned |
 
-Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Motion/jitter and fallback were validated in controlled samples; short-burst display delivery and fallback have additionally been verified in Captain Spirit. The roadmap now tracks that milestone separately from full-resolution game presentation. Full-resolution upscaling is verified in MSAAFilter, but game-resolution validation remains open until full-resolution presentation is verified in an actual game. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge, bar and metallic SVG dashboard whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
+Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Motion/jitter and fallback were validated in controlled samples; short-burst display delivery and fallback have additionally been verified in Captain Spirit. The roadmap now tracks that milestone separately from full-resolution game presentation. Full-resolution reconstruction and presentation have now been verified in the private Captain Spirit test path. This milestone does not establish stable release readiness, visual parity across all gameplay or broad compatibility. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge, bar and metallic SVG dashboard whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
 
-## Latest development — December 16, 2026
+## Latest development — December 17, 2026
+
+> **Full-resolution in-game temporal reconstruction and shared pipeline optimization.** The private Captain Spirit prototype now presents 1280 × 720 gameplay through a 1920 × 1080 drawable, with both MetalFX Temporal and native FSR 4.1.2 Lite exercised.
+
+[Read the development pre-release — v0.2.0-alpha.4](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.4)
+
+### Performance — Apple M4
+
+<picture>
+  <img src="assets/benchmark-2026-12-17.svg" width="100%" alt="Paired MetalFX and FSR4 Lite results for submitted FPS, presented P95 and post-pass CPU time before and after the CPU-upload optimization">
+</picture>
+
+| Clean comparison | Submitted FPS | FPS change | Presented P95 | Post-pass CPU time/frame |
+| --- | ---: | ---: | ---: | ---: |
+| MetalFX · A | 21.11 → 23.46 | +11.1% | 50.40 → 45.50 ms | 6.019 → 0.017 ms |
+| MetalFX · B | 21.63 → 23.33 | +7.9% | 47.92 → 44.84 ms | 5.954 → 0.016 ms |
+| FSR4 Lite · A | 19.70 → 23.62 | +19.9% | 54.57 → 44.93 ms | 9.204 → 0.020 ms |
+| FSR4 Lite · B | 19.86 → 23.71 | +19.4% | 52.79 → 44.50 ms | 9.197 → 0.021 ms |
+
+**MetalFX:** +7.9–11.1% submitted FPS (approximately +9.5% comparing the two-pair means). **FSR 4.1.2 Lite:** +19.4–19.9%. These are paired improvements over the private staged-buffer path, **not** gains versus stock game TAA or a universal FPS prediction.
+
+Method: isolated Captain Spirit D3D11/DXMT process, Apple M4, matching settings within each pair, 720p active input and 1080p drawable. Batching enabled in both treatments; CPU-upload substitution was the A/B variable. Each clean treatment delivered 720 guarded frames with zero skips; the collector used 569 drawable submission intervals per run. Opposite run orders reduce order bias. P95 measures presented frame intervals from drawable callbacks (lower is better). Separate guard-affected early runs were excluded from the effect estimate and are described below.
+
+### What changed
+
+- GPU-side validation reduced CPU validation-call time from 3.35 ms to 0.02 ms in an earlier experiment; that change alone mainly displaced waiting into the next buffer map.
+- Batching reduces forced command submissions, but its standalone FPS effect was inconsistent.
+- CPU upload snapshots replace five blocking post-pass maps in steady state. Each clean sustained upload run used 3,597 snapshots and three first-frame staging reads. Missing or unsupported snapshots retain the staged fallback.
+- MetalFX post CPU staging/map cost fell from roughly 6.0 to 0.02 ms/frame; combined post and next ingress CPU time fell by 5.3–6.0 ms/frame. FSR4 post CPU cost fell from roughly 9.2 to 0.02 ms/frame while the next ingress wait remained effectively flat.
+- Both providers preserve their GPU synchronization and history ownership. This optimization targets shared orchestration, not the reconstruction algorithms.
+
+### Correctness and scope
+
+| Check | Private test result |
+| --- | --- |
+| Accepted, rejected and recovered 1080p pixels | Exact against the corresponding reference outputs |
+| Stationary and moving temporal clips | Passed sampled history and eight-phase jitter checks |
+| Resize guard and recovery | Passed |
+| MetalFX ↔ FSR4 switching | Passed |
+| Sustained clean benchmark comparisons | Two paired comparisons per provider |
+
+A guard-affected MetalFX upload run recorded 25 skips, with only 10 detailed reasons preserved. A separate staging-only FSR4 run reproduced both pre-existing guard classes with uploads disabled (two history mismatches and 20 pre-TAA color-view layout rejections). This establishes that uploads are not required to trigger these failures, not that uploads cannot influence their incidence. The exact triggers remain open. No correctness guard has been disabled.
+
+### Current focus
+
+1. Audit two TAA ingress constant-buffer reads: **4.87–5.57 ms/frame** of measured CPU wait remains.
+2. Profile the remaining command-buffer boundaries (~4.6–4.8 starts/frame in clean upload runs).
+3. Measure GPU cost of the duplicate 1080p motion-blur, tone-map and sharpen passes.
+4. Extend stability, visual coverage and game compatibility testing.
+
+Apple's [Game Porting Toolkit skills](https://github.com/apple/game-porting-toolkit), including the [MetalFX temporal reference](https://developer.apple.com/documentation/MetalFX/applying-temporal-antialiasing-and-upscaling-using-metalfx), inform the ongoing reference audit and integration work.
+
+**Experimental status:** both batching and CPU-upload substitution remain opt-in in the private configuration. MetalFX integration is approximately **80%** complete as an informal engineering estimate, with substantial optimization and stability work remaining. The roadmap percentage above tracks separately defined milestones. No playable runtime, third-party binaries, proprietary game assets or private captures are distributed.
+
+## Previous development — December 16, 2026
 
 > **First real-game FSR4 display validation:** Captain Spirit (Direct3D 11 / DXMT) now delivers native FSR4 output through the experimental MetalScaler bridge.
 
@@ -56,9 +110,9 @@ Progress counts equally weighted roadmap milestones, not estimated engineering e
 | Checked resolve | 0.593 ms |
 | Status-copy completion to consumer encoding (includes CPU scheduling) | 1.339 ms |
 
-**Current limitation:** 720p input is reconstructed into a complete 1080p HDR texture, then resolved back into the game's 720p post-processing path. Genuine 1080p presentation and sustained gameplay performance remain unverified. The diagnostic path still uses synchronous reads, staging copies and a final flush. These pass timings are not directly comparable to the earlier whole-command-buffer benchmarks below.
+**Limitation at that checkpoint (superseded by the December 17 results):** 720p input is reconstructed into a complete 1080p HDR texture, then resolved back into the game's 720p post-processing path. Genuine 1080p presentation and sustained gameplay performance remain unverified. The diagnostic path still uses synchronous reads, staging copies and a final flush. These pass timings are not directly comparable to the earlier whole-command-buffer benchmarks below.
 
-**Next priority:** MetalFX Temporal through the shared adapter, followed by full-resolution presentation, reduced synchronization overhead and comparative benchmarking.
+**Priority at that checkpoint:** MetalFX Temporal through the shared adapter, followed by full-resolution presentation, reduced synchronization overhead and comparative benchmarking.
 
 ## Earlier controlled-sample development — December 16, 2026
 
@@ -102,7 +156,7 @@ Earlier settled static-scene tests measured 36.79 dB PSNR against native 1080p T
 
 ### First real-game candidate — Captain Spirit
 
-The earlier Wine startup synchronization blocker was overcome in an isolated test environment. Subsequent captures validated real gameplay inputs, live FSR4 execution and short-burst display delivery as documented above. Full-resolution game presentation remains open.
+The earlier Wine startup synchronization blocker was overcome in an isolated test environment. Subsequent captures validated real gameplay inputs, live FSR4 execution and short-burst display delivery as documented above. Full-resolution game presentation remained open at that checkpoint; the December 17 results supersede it.
 
 **Distribution status:** Research only. The experimental bridge, binaries, captures and private recovery archives are not included in the public repository or release. No playable installation is available yet.
 
