@@ -15,6 +15,13 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 
 [Where to contribute](#where-to-contribute) · [Backend research](#backend-and-api-research) · [Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
 
+> [!NOTE]
+> **Holiday break — December 19, 2026**
+>
+> I’m taking a few days off for the holidays. Development will resume after this short break. The project is not abandoned, and issues and pull requests remain welcome, although responses may be slower than usual.
+>
+> Thank you for your support, and happy holidays!
+
 ## Development progress
 
 <img src="assets/development-progress.svg" width="100%" alt="MetalScaler development roadmap">
