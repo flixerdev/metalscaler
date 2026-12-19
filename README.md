@@ -20,6 +20,8 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 >
 > I’m taking a few days off for the holidays. Development will resume after this short break. The project is not abandoned, and issues and pull requests remain welcome, although responses may be slower than usual.
 >
+> Following the break, I hope to make an early experimental alpha build available to developers, subject to further validation. The goal is to enable hands-on testing, reproducible feedback and community contributions to improve performance, stability and compatibility. This would be a developer-focused preview, not a stable or general-use release.
+>
 > Thank you for your support, and happy holidays!
 
 ## Development progress
