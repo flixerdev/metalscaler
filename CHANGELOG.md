@@ -4,10 +4,13 @@ MetalScaler is experimental research software. Versions describe technical miles
 
 ## [Unreleased]
 
-### Planned
-- Reusable, backend-independent TAA interception and resource validation.
-- Controlled TAA output replacement and eventual Assassin's Creed Odyssey integration.
-- Evaluate interoperability with upstream tools and game-specific patch deployment.
+- Continue testing temporal reconstruction and frame pacing in real gameplay.
+
+## [0.2.0-alpha.6] — 2026-12-26
+
+- Added the SwiftUI environment browser and diagnostics export for CrossOver and NotProton.
+- Added a disposable deployment test with verified installation, restoration and interrupted-operation recovery.
+- Passed 14 Swift tests, including a private WineMetal copy round trip. See [the app preview](docs/releases/v0.2.0-alpha.6.md).
 
 ## [0.1.0-alpha.1] — 2026-12-15
 
