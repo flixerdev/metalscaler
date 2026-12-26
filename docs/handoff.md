@@ -1,6 +1,6 @@
 # MetalScaler research handoff · 26 December 2026
 
-**Next session** — Repeat the [four-tick standalone MetalFX experiment](testing/fg-metalfx-presentation.md) with a measured reserve for drawing and presentation before optional acquisition. The short run delivered 47 of 49 warmed midpoints and reduced combined P95 from 34.79 to 27.83 ms. The synthetic control reached 20.88 ms. MetalFX midpoint error reached 10.44 ms P95 and the full run missed three of 59 pairs. Check request lead against observed refresh phase and require a complete surface join. Keep the private lab stock and the [P0 gates](roadmap.md) open.
+**Next session** — Keep the 1 ms admission cutoff. The [four-tick reserve comparison](testing/fg-metalfx-presentation.md#four-tick-reserve-comparison--26-december-2026) yielded 111/118 midpoints at 1 ms and 108/118 at 2.8 ms. The larger reserve reduced late skips but a 37.93 ms optional wait still exceeded the budget. Repeat the four 60-sample runs, changing only the first sample phase in the middle two. Anchor it to an observed display-link target and compare request lead, spacing, full yield and real delay. Keep the private lab stock and the [P0 gates](roadmap.md) open.
 
 ## FG3 live evidence
 

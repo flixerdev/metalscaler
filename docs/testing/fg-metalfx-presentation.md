@@ -53,6 +53,53 @@ MetalFX added 12.66 ms to real delay P95 against immediate control. From the int
 
 The full trial yielded 56/59 eligible pairs, just below 95%. Sample 2 missed before optional acquisition. Samples 55 and 56 finished interpolation with 1.74 and 1.87 ms remaining. Drawing finished 0.84 and 0.04 ms late. Both fell back to immediate real presentation. The optional waits were below 0.08 ms on those samples. This localizes the misses to the remaining presentation budget after interpolation. A single short sequence leaves run-to-run variance open. The one-refresh spacing comparison is a diagnostic here. The original gates specified a combined P95 improvement without a numeric midpoint error limit.
 
-## Next step
+## Original follow-up plan
 
 Repeat only the four-tick standalone comparison with the same translated input. Log request lead against the observed display-link phase and the next actual swap. Test a single earlier admission cutoff that reserves measured drawing and presentation time before acquiring the optional drawable. Compare yield, spacing and delay against the existing schedule, including startup. Require a complete surface join and report any missed frames. Keep the [integration gates](../roadmap.md) open. These synthetic delays contain no input event or game response.
+
+## Four-tick reserve comparison · 26 December 2026
+
+**Keep the 1 ms reference.** A 2.8 ms reserve moved rejection ahead of optional acquisition more often, but full-run delivery fell from 111/118 (94.1%) to 108/118 (91.5%). Neither reached 95%. The best individual run reached 35.21 real and 69.01 combined FPS after warm-up. It still missed four of 59 eligible pairs across the full run.
+
+### Method
+
+The previous trace contained 48 warmed generated requests with complete surface joins. Time from the admission check through optional acquisition, drawing and the Core Animation request measured 1.92 / 2.80 / 3.66 ms at P50 / P95 / P99. We used the rounded P95 as the new threshold. The producer required that much time before the midpoint target to start optional acquisition. The completion check and immediate fallback stayed in place.
+
+One trace used the same four-tick MetalFX workload, translation, window, three-drawable pool and serial queue. After 24 warm-up presents we ran four 60-sample sequences in 1, 2.8, 2.8, 1 ms order, resetting history at each first sample. The threshold was the only scheduling change. We held the window open for 600 ms after the final drain to capture the trace boundary. Each sequence used its own sample clock. The final output matched the earlier midpoint readback byte for byte.
+
+All 459 measured requests matched unique, ordered client surface swaps through composition, with positive timestamps and a callback-to-swap clock offset spread below 0.6 µs. All four drains completed within 13 ms. The display link reported 6.945 / 7.000 / 7.042 ms between timestamps at P50 / P95 / P99, with a 31.17 ms maximum gap. The observed swap intervals clustered around multiples of 6.958 ms. Display-link gaps alone cannot establish changes in physical refresh.
+
+### Results
+
+Full runs include startup. Warmed rows cover samples 11–60. Rates use elapsed display time within each sequence. Spacing error uses complete real brackets. Delay starts before real acquisition. Times are milliseconds.
+
+| Run | Reserve | Full midpoints | Early / late skips | Full real / combined FPS | Full combined P95 | Full spacing P95 | Full real delay P95 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 55/59 | 1 / 3 | 34.05 / 65.80 | 27.83 | 13.92 | 40.72 |
+| 2 | 2.8 | 53/59 | 5 / 1 | 33.12 / 62.87 | 41.75 | 17.40 | 39.96 |
+| 3 | 2.8 | 55/59 | 4 / 0 | 34.47 / 66.60 | 20.88 | 6.959 | 37.56 |
+| 4 | 1 | 56/59 | 2 / 1 | 34.19 / 66.64 | 27.83 | 13.92 | 43.14 |
+
+| Run | Warmed midpoints | Real / combined FPS | Combined interval P50 / P95 / P99 | Spacing error P50 / P95 / P99 | Real delay P50 / P95 / P99 | Interpolation GPU P50 / P95 / P99 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 47/50 | 34.52 / 66.97 | 13.92 / 27.83 / 62.63 | 3.48 / 13.92 / 27.83 | 31.30 / 40.72 / 58.67 | 5.63 / 7.41 / 7.71 |
+| 2 | 47/50 | 33.85 / 65.70 | 13.92 / 27.83 / 62.63 | 3.48 / 17.40 / 24.35 | 30.76 / 40.53 / 79.00 | 4.99 / 6.64 / 7.35 |
+| 3 | 48/50 | 35.21 / 69.01 | 13.92 / 20.88 / 34.79 | 3.48 / 6.959 / 10.44 | 30.53 / 37.72 / 39.32 | 4.85 / 6.53 / 7.49 |
+| 4 | 47/50 | 34.02 / 66.01 | 13.92 / 20.88 / 69.58 | 0 / 13.92 / 31.31 | 32.22 / 56.35 / 65.30 | 4.55 / 6.60 / 8.20 |
+
+The larger reserve produced 95/100 warmed midpoints against 94/100. Its best P95 spacing was about one refresh interval. Both larger-reserve runs had lower full-run real delay P95 than the two reference runs, but the second run reached 79 ms at P99. Warmed GPU activity varied with run order. The earlier 6.21 ms median and 37.46 ms real delay P95 came from a separate 49-sample window. These four runs leave a causal latency improvement uncertain.
+
+### Request lead and refresh phase
+
+Lead is the midpoint target minus the traced Core Animation request time. Phase is the time from that request to the next observed display-link timestamp. We grouped successful generated requests across all four runs at 3 ms, close to the tested reserve. Each cell gives the count and median absolute midpoint error.
+
+| Request lead | Next link timestamp under 3 ms away | Next link timestamp at least 3 ms away |
+| --- | --- | --- |
+| Under 3 ms | 12 · 3.48 ms | 56 · 6.96 ms |
+| At least 3 ms | 114 · 0 ms | 37 · 3.48 ms |
+
+With at least 3 ms of lead, median swap lateness relative to target was 4.81 ms versus 10.59 ms with less lead. The phase groups overlap strongly with lead. This association supports measuring both before changing the schedule. It does not establish a compositor deadline. One request crossed its target by 0.018 ms between the app request and the traced request.
+
+The reserve would have excluded two late attempts in run 1 with only 1.70 and 1.14 ms available. It could not cover the 17.79 ms optional wait in run 1 with 6.73 ms available, or the 37.93 ms wait in run 2 with 4.36 ms available. At the latter acquisition the preceding real swap was still 43.80 ms away. In run 4 two real acquisitions waited 17.40 and 15.82 ms with both previous requests still awaiting display. The trace establishes pending displays, with surface recycling time unknown.
+
+**Next experiment.** Retain the 1 ms reference and repeat the same four-run order. Change only the initial sample phase in the two middle runs. Anchor the first sample to an observed display-link target, then keep the existing four-tick clock and fallback. Compare actual request lead, phase, acquisition waits, full yield and real delay against the outer runs. Require at least 95% full yield, combined P95 near 20.88 ms, spacing below one observed tick and no increase in real delay before extending the trial. Keep integration gated.
