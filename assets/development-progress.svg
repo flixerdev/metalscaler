@@ -15,5 +15,5 @@
 <rect x="32" y="108" width="836" height="20" rx="10" fill="#293548" stroke="#475569"/>
 <rect x="32" y="108" width="684.00" height="20" rx="10" fill="url(#chrome)"/>
 <text x="32" y="155" fill="#cbd5e1" font-size="14" letter-spacing="1">09 / 11 MILESTONES VALIDATED</text>
-<text x="32" y="184" fill="#94a3b8" font-size="14">CURRENT FOCUS: Roadmap tracking</text>
+<text x="32" y="184" fill="#94a3b8" font-size="14">CURRENT FOCUS: Odyssey runtime and performance validation</text>
 </g></svg>
