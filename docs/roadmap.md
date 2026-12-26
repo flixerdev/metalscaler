@@ -16,12 +16,16 @@ The thresholds below are proposed acceptance gates. Compare matched windows with
 
 ### 1. Diagnose independent FG at 100%
 
+**Progress** — The archived exception and display evidence have been reviewed. The revised lab host and reader have deterministic tests. The isolated launch stopped before the game window, so the live gates remain open. See the [handoff](handoff.md#standalone-fg-follow-up).
+
 - [ ] In `tools/fg/host.m` instrument `fg_capture`, `fg_present` and the completion handler. In `tools/fg/fg_trace.py` extend `join` and `report` with frame ID, acquisition wait, GPU completion, requested time, display time, skip reason and outstanding count. Include a monotonic input-event timestamp where available. Keep the existing direct-present joins.
 - [ ] Add cases to `tools/fg/test_trace.py` for repeated IDs, missing callbacks, zero times and a stalled second drawable. Run `python3 -m unittest discover -s tools/fg`. Require ambiguous joins to fail and valid generated displays to fall between adjacent real frames.
 - [ ] Inspect the archived Wine exception chain before launching. Identify the faulting thread, repeated frames and last successful boundary. Compare a native control and FG run using a fresh pinned copy. Track guest exit, outstanding callbacks and teardown separately. Require clean exit and zero pending work. A recurrence blocks integration until localized. A single clean exit leaves the original cause open.
 - [ ] Measure input-to-displayed-real time from a synchronized input marker and visible response. Report P50/P95 and uncertainty. Distinguish this proxy from physical input-to-photon timing, which requires external measurement. Use [drawable display time](https://developer.apple.com/documentation/metal/mtldrawable/presentedtime) for the display endpoint.
 
 ### 2. Bound presentation delay
+
+The candidate uses one reservation through GPU completion and display callbacks. It requests the optional drawable outside the encoding thread. Verify that this leaves enough drawable capacity for the next real frame. Measure the effect of a missing callback on admission and confirm that stopping releases the spare and drains pending work. Check whether a late frame can overtake a scheduled real present.
 
 - [ ] Add deterministic cases to `tools/fg/test.c` for late GPU completion, acquisition timeout, pending pairs, duplicate capture, reset, resize, failed command buffer and shutdown. Simulate a 100 ms stall and a refresh change. Run `clang -Wall -Werror tools/fg/test.c -o "$LAB_SCRATCH/fg-gate"` and the resulting executable. Set `LAB_SCRATCH` to a new scratch directory first.
 - [ ] Extend `tools/fg/gate.h` around `fg_arm` and `fg_take` with a decision using the last real display, measured cadence, current readiness and queue capacity. In `host.m` keep one pending pair at most. Skip an infeasible midpoint and release the real frame promptly. Reset after discontinuities and drain every outstanding callback on teardown. Check `src/dxmt/dxmt_presenter.cpp` at drawable acquisition, `src/d3d11/d3d11_swapchain.cpp` at Present and the frame-latency fence, and `src/dxmt/dxmt_command_queue.cpp` at retirement. Preserve one game-frame accounting event per real frame.

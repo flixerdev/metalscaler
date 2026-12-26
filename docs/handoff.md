@@ -1,6 +1,14 @@
 # MetalScaler research handoff · 26 December 2026
 
-**Next session** — Start with [P0 in the roadmap](roadmap.md). Inspect the archived Wine exception and instrument the standalone FG path before changing geometry or combining features. The [MFG-Unlocker review](research/mfg-unlocker.md) explains the evidence behind the proposed gates.
+**Next session** — Start with [P0 in the roadmap](roadmap.md). Verify the pinned standalone candidate in Discovery Tour at 100% density. The [MFG-Unlocker review](research/mfg-unlocker.md) explains the evidence behind the proposed gates.
+
+## Standalone FG follow-up
+
+The archived Wine log records an access violation before the first FG input and a later stack overflow on a different Wine thread. The last confirmed FG event was a real drawable callback for frame 4507. The log contains no intervening exception chain, repeated call frames, process mapping for the overflow thread or confirmed guest exit. Five earlier runs without standalone FG show the same difference between the two reported addresses. Three of those runs also reported a Steam cross-thread pipe stall. This pattern warrants tracing the launcher and game separately. It cannot establish a causal link between the two exceptions or identify the owner of the failing stack.
+
+The revised private host builds and its deterministic gate tests pass. The isolated launch stopped at the Ubisoft overlay prompt before a verified game window was available. The lab graphics DLLs and settings were restored and checked against the stock hashes. No new gameplay timing, clean shutdown or latency result is available. The previous direct display run remains the reference.
+
+Before collecting a comparison, verify the loaded Wine executable, DXMT, observer and submission bridge. Capture process and thread identities, module bases and exception context in an untimed diagnostic run. Test whether the same failure occurs with generation disabled. For timing, use three alternating 30-second off/on pairs in one warmed scene. Record the actual display mode and retain rejected windows. Check the last GPU completion, pending acquisition, display callbacks, guest exit and server shutdown separately.
 
 ## Verified baseline
 

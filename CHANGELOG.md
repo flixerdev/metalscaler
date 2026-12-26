@@ -4,7 +4,7 @@ MetalScaler is experimental research software. Versions describe technical miles
 
 ## [Unreleased]
 
-- Continue testing temporal reconstruction and frame pacing in real gameplay.
+- Rechecked the standalone Odyssey display trace and documented the limits of the Wine exception evidence. The matched pacing and input-latency tests remain open. See the [research handoff](docs/handoff.md).
 
 ## [0.2.0-alpha.7] — 2026-12-26
 
