@@ -280,6 +280,14 @@ A spatial scaler can operate on one color image. A temporal scaler also needs da
   <img src="assets/input-requirements.svg" width="100%" alt="Typical inputs for spatial scaling, temporal reconstruction and frame interpolation.">
 </picture>
 
+## MFG-Unlocker source review
+
+The D3D11 observer in dashdogy’s MFG-Unlocker tracks which passes feed the displayed image, checks candidates across frames and preserves inputs before destructive operations. Its pacing code also bounds the time a ready frame can wait. These policies are candidates for DXMT and MetalFX.
+
+Odyssey’s 70% Temporal and 2× frame generation trials ran separately. The next experiment will measure standalone FG pacing and investigate the Wine stack overflow. Combining the paths requires a current-frame fallback and a new motion and depth geometry check.
+
+[Source review and licensing](docs/research/mfg-unlocker.md) · [Current handoff](docs/handoff.md) · [Implementation roadmap](docs/roadmap.md)
+
 ## Backend and API research
 
 The first decision is where to integrate. A swapchain exposes the image headed for presentation. An engine’s upscaler call can expose earlier inputs, including motion vectors and depth. The distinction determines which experiments are possible.
@@ -350,6 +358,10 @@ The following questions guide the next round of experiments. Reproducible findin
 
 | Area | Open question | Useful evidence |
 | --- | --- | --- |
+| DXMT and deferred lists | Can a rejected submission leave a recorded composite reading an old scene? | A synthetic two-frame fixture with a rejected second list and expected native output. |
+| Metal and presentation | How much time goes to drawable acquisition, GPU work and display scheduling? | A small standalone trace with matched real and generated IDs, a stall and a clean drain. |
+| Wine and CrossOver | Which thread and call sequence precede a late stack overflow? | A redacted exception sequence with module versions, a control run and the last successful operation. |
+| Graphics research | Can a pass graph distinguish scene depth from a shadow map? | An anonymized or synthetic resource graph with labeled outputs, a cut and a reused texture. |
 | D3D11 and DXMT | Does changing the game resolution change the source texture, the swapchain, or both? | A paired capture with the same scene and output mode. Include the drawable size and whether the HUD was scaled. |
 | Wine and CrossOver | Which translation path actually ran? | A short, redacted loader or backend log with the relevant module names and exact versions. |
 | Metal and GPU debugging | Can the scaler read the inputs before the game reuses them? | An annotated command sequence showing producer, synchronization, scaler and presentation. |
