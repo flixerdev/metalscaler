@@ -7,22 +7,11 @@
 
 MetalScaler explores temporal image reconstruction for Direct3D 11 games running on macOS through Wine and CrossOver. It investigates how existing TAA passes can supply color, depth, motion and projection jitter to native reconstruction backends, including MetalFX Temporal and native FSR through an experimental DXMT bridge.
 
-**Earlier milestone — full-resolution in-game reconstruction and reduced synchronization overhead.** In the private Captain Spirit prototype, the shared CPU-upload optimization eliminated five steady-state blocking post-pass maps, improving submitted FPS by approximately **9.5% with MetalFX** and **19–20% with FSR 4.1.2 Lite** in clean paired tests at 720p input / 1080p output on Apple M4.
+**Current focus:** experimental frame generation and 1080p temporal reconstruction in Assassin’s Creed Odyssey. See the [latest measurements](#latest-development--december-26-2026).
 
-**Next priority:** command-buffer synchronization profiling, followed by sustained stability and additional game validation. The public repository remains a research scaffold; no playable experimental build is distributed.
-
-[Latest research pre-release — v0.2.0-alpha.5](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.5)
+[Latest research pre-release — v0.2.0-alpha.7](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.7)
 
 [Where to contribute](#where-to-contribute) · [Backend research](#backend-and-api-research) · [Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
-
-> [!NOTE]
-> **Holiday break — December 19, 2026**
->
-> I’m taking a few days off for the holidays. Development will resume after this short break. The project is not abandoned, and issues and pull requests remain welcome, although responses may be slower than usual.
->
-> Following the break, I hope to make an early experimental alpha build available to developers, subject to further validation. The goal is to enable hands-on testing, reproducible feedback and community contributions to improve performance, stability and compatibility. This would be a developer-focused preview, not a stable or general-use release.
->
-> Thank you for your support, and happy holidays!
 
 ## Development progress
 
@@ -43,12 +32,50 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 | Safe TAA output replacement and fallback | Complete |
 | First real-game FSR4 display delivery and fallback | Complete |
 | Full-resolution game presentation and upscaling validation in Captain Spirit | Complete |
-| Odyssey runtime and performance validation | Planned |
+| Odyssey runtime and performance validation | In progress |
 | First stable public release | Planned |
 
-Progress counts equally weighted roadmap milestones, not estimated engineering effort or game compatibility. Motion/jitter and fallback were validated in controlled samples; short-burst display delivery and fallback have additionally been verified in Captain Spirit. The roadmap now tracks that milestone separately from full-resolution game presentation. Full-resolution reconstruction and presentation have now been verified in the private Captain Spirit test path. This milestone does not establish stable release readiness, visual parity across all gameplay or broad compatibility. Controlled tests are not proof of working Odyssey integration. The [roadmap workflow](.github/workflows/roadmap-progress.yml) recalculates the badge, bar and metallic SVG dashboard whenever this README changes. Mark a milestone `Complete` after validation, or use `In progress` and `Planned` for unfinished work.
+The roadmap counts completed milestones. Odyssey validation is in progress, with experimental results below. The [roadmap workflow](.github/workflows/roadmap-progress.yml) updates the progress graphics.
 
-## Latest development — December 17, 2026 · 15:04 CET (UTC+1)
+## Latest development — December 26, 2026
+
+### Implemented in private prototypes
+
+MetalScaler uses Direct3D 11 render data through a private DXMT bridge. In Captain Spirit, both MetalFX Temporal and native FSR 4.1.2 Lite reconstructed 1280 × 720 gameplay for a 1920 × 1080 drawable. The paired CPU-upload optimization improved **submitted** FPS by about 9.5% for MetalFX and 19–20% for FSR4 Lite against the earlier staging path. These figures measure the change in the prototype pipeline.
+
+In Assassin’s Creed Odyssey, the observer identifies the native TAA passes and reads color, depth, motion and projection jitter. The MetalFX path supplies scene RGB before the SDR HUD composite and retains native history. The independent experimental frame-generation mode uses MetalFX Frame Interpolation with the native resolved scene, motion and depth. It presents a second drawable between real frames.
+
+### Experimental results on Apple M4 with 16 GB unified memory
+
+At 1920 × 1080 with Low AA, Odyssey’s Resolution Modifier controls the native resolve. The actual scene input is smaller.
+
+| Modifier | Scene, motion and depth | Native resolve | Final output |
+| --- | --- | --- | --- |
+| 100% | 1608 × 904 | 1920 × 1080 | 1920 × 1080 |
+| 70% | 1128 × 640 | 1344 × 756 | 1920 × 1080 |
+
+In two short Discovery Tour comparisons at 100%, the private stack displayed 38.43 and 38.68 FPS with native reconstruction and 30.10 and 34.18 FPS with MetalFX. MetalFX added about 3.5 ms of GPU work while the original TAA passes still ran. A separate clean stock run at 70% reached 54.63 displayed FPS versus 41.56 at 100% in the night control. Lighting and scene activity varied. The lower setting reduced fine detail.
+
+With the 70% modifier, the new MetalFX path reconstructs 1128 × 640 directly to 1920 × 1080. The game still runs its own TAA for history. A single Instruments recording in Attika captured the switch from MetalFX back to native reconstruction, with the same game process, graphics settings and display. I excluded the transition and matched every retained display interval to its present request.
+
+| 70% modifier, Low AA | Displayed FPS | Median GPU activity | Frame intervals P50 / P95 / P99 |
+| --- | ---: | ---: | ---: |
+| Native reconstruction, 252 intervals | 43.51 | 16.03 ms | 20.43 / 33.05 / 56.26 ms |
+| MetalFX Temporal, 92 intervals | 39.58 | 19.59 ms | 21.77 / 37.70 / 204.05 ms |
+
+The three MetalFX stages took 2.80 ms at the median across 78 unambiguous matches. In this short sample, the extra work cost about 9% of real FPS. The character and eagle moved during the test, and the camera drifted slightly. The HUD remained legible. We saw slight flickering along the screen edges during motion and on distant rooftops while standing still. Ghosting and disocclusion need longer motion captures.
+
+**Frame generation remains experimental.** A camera-turn capture showed a feature moving 32 pixels between real frames and 16 pixels in the generated midpoint. In a separate 4.76-second Instruments interval, 142 real and 139 generated drawables matched direct display swaps. That measured **29.79 real FPS and 58.83 combined displayed FPS**. Median interpolation GPU time was 4.72 ms per real display interval. Combined frame intervals were 14.36 ms at the median and 29.62 ms at P95. The real-frame presentation hook to display median was 43.61 ms. End-to-end input latency remains unmeasured.
+
+### macOS app preview
+
+The [SwiftUI app](Manager) lists CrossOver bottles and NotProton environments and exports diagnostics. The deployment test exercises install, restore and recovery on disposable files. All 14 Swift tests passed with the private WineMetal fixtures supplied. Detected environments are read-only. [App preview and build instructions](docs/releases/v0.2.0-alpha.6.md)
+
+### Next milestone
+
+Frame generation is the next major milestone. The prototype needs repeatable off/on comparisons, better pacing during stalls, and validation of HUD edges, disocclusion, camera cuts and input latency. The existing interpolation experiment uses native reconstruction at 100%. A later Wine stack overflow remains unexplained. Combining it with lower-resolution MetalFX Temporal is planned. The private integration targets a specific game build and graphics configuration. The release includes the app source and research notes. The game integration and runtime remain private. [Read the full test notes](docs/releases/v0.2.0-alpha.7.md)
+
+## December 17, 2026 · 15:04 CET (UTC+1)
 
 ### TAA ingress optimization
 
@@ -65,7 +92,7 @@ Ingress CPU time fell from **4.97–5.33 ms to 0.014–0.016 ms/frame**. Eight s
 
 These are additional gains against the already optimized post-pass path, not stock game TAA. Compounding the two stages suggests roughly +26–29% MetalFX and +36–39% FSR4 submitted FPS, but these are calculated estimates, not direct cumulative benchmarks. All bypasses remain opt-in. The earlier guard triggers remain unresolved despite clean latest runs.
 
-Next: profile command-buffer boundaries and present synchronization, then duplicate 1080p post-processing GPU costs. Informal MetalFX implementation estimate: ~85%; the separate roadmap remains 9/11 milestones (82%).
+The next profiling pass examined command-buffer boundaries, present synchronization and duplicate post-processing costs.
 
 [Research pre-release v0.2.0-alpha.5](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.5)
 
@@ -302,17 +329,7 @@ These projects are independent of MetalScaler. See the [prior-art review](docs/r
 
 ## Assassin’s Creed Odyssey case study
 
-The proposed experiment starts at native resolution to isolate temporal reconstruction. If that works, the next step is to lower the game’s render scale and compare the reconstructed image with the native baseline.
-
-![Proposed, unverified path from D3D11 frame inputs through an NGX request and D3DMetal to MetalFX.](assets/proposed-path.svg)
-
-The [static analysis of the ReShade add-on](docs/phase-1-ac-odyssey-static-analysis.md) maps registered callbacks, traces the lookup of `NVSDK_NGX_D3D11_Init_ProjectID`, and identifies parameter writes for color, output, depth, motion, jitter and reset. Those findings describe the add-on binary. They leave three runtime questions open.
-
-1. Which NGX core does the process load, and does initialization succeed on the selected D3D11 device?
-2. Which textures reach feature evaluation, and do their dimensions and conventions match the scaler’s expectations?
-3. Can a capture confirm temporal reconstruction and correct presentation at 100% render scale before trying a lower scale?
-
-A resolved export alone cannot establish that a feature was created or that a frame reached MetalFX.
+The [static analysis](docs/phase-1-ac-odyssey-static-analysis.md) describes the original NGX investigation. The live experiments use a private DXMT path. They track deferred D3D11 submissions, validate the resource layout and normalize game motion and depth before sending them to MetalFX. The SDR composite uses a separate UI input. See the [latest measurements](#latest-development--december-26-2026) for the observed dimensions and presentation results.
 
 ## Research plan
 

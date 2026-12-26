@@ -6,6 +6,12 @@ MetalScaler is experimental research software. Versions describe technical miles
 
 - Continue testing temporal reconstruction and frame pacing in real gameplay.
 
+## [0.2.0-alpha.7] — 2026-12-26
+
+- Measured Odyssey’s Low AA input at 1128 × 640 with the 70% modifier. Tested an experimental 1080p MetalFX route before the HUD pass.
+- Recorded the first direct display evidence for the independent MetalFX frame interpolation prototype. The trace showed 29.79 real FPS and 58.83 combined displayed FPS.
+- Documented timing, the cost of retaining native history, edge flicker and the remaining latency tests in [the research notes](docs/releases/v0.2.0-alpha.7.md).
+
 ## [0.2.0-alpha.6] — 2026-12-26
 
 - Added the SwiftUI environment browser and diagnostics export for CrossOver and NotProton.
