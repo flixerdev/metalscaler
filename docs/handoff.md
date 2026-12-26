@@ -1,14 +1,14 @@
 # MetalScaler research handoff · 26 December 2026
 
-**Next session** — Start with [P0 in the roadmap](roadmap.md). Verify the pinned standalone candidate in Discovery Tour at 100% density. The [MFG-Unlocker review](research/mfg-unlocker.md) explains the evidence behind the proposed gates.
+**Next session** — Replay the three FG-on windows with the private deadline reader. Test whether limiting real frames in flight changes the age of the previous display at submission. Measure the effect on real drawable waits, input response and GPU completion before changing admission. Start with a short direct trace and verify the export before collecting matched windows. See the [live report](testing/odyssey-fg-pacing.md) and [P0 gates](roadmap.md).
 
 ## Standalone FG follow-up
 
-The archived Wine log records an access violation before the first FG input and a later stack overflow on a different Wine thread. The last confirmed FG event was a real drawable callback for frame 4507. The log contains no intervening exception chain, repeated call frames, process mapping for the overflow thread or confirmed guest exit. Five earlier runs without standalone FG show the same difference between the two reported addresses. Three of those runs also reported a Steam cross-thread pipe stall. This pattern warrants tracing the launcher and game separately. It cannot establish a causal link between the two exceptions or identify the owner of the failing stack.
+FG3 reached Discovery Tour at 100% density. Three alternating 30-second pairs yielded zero generated displays from 4,154 eligible submissions. Real FPS fell 4.2–5.1% and combined P95 worsened in each pair. The first direct trace was interrupted during finalization. The six windows use presentation callbacks. Two pairs had zero timestamps. The input latency proxy remains unavailable.
 
-The revised private host builds and its deterministic gate tests pass. The isolated launch stopped at the Ubisoft overlay prompt before a verified game window was available. The lab graphics DLLs and settings were restored and checked against the stock hashes. No new gameplay timing, clean shutdown or latency result is available. The previous direct display run remains the reference.
+The diagnostic run mapped the early fault to an Odyssey launch process and the later stack overflow to Steam after guest exit. The latter followed a Steam client write fault and repeated Wine exception handling faults. The timing launch repeated the early fault. Both drained and rolled back to the verified stock hashes. The Steam launch command returned 1 on the timing run. The origin of the shutdown fault remains open.
 
-Before collecting a comparison, verify the loaded Wine executable, DXMT, observer and submission bridge. Capture process and thread identities, module bases and exception context in an untimed diagnostic run. Test whether the same failure occurs with generation disabled. For timing, use three alternating 30-second off/on pairs in one warmed scene. Record the actual display mode and retain rejected windows. Check the last GPU completion, pending acquisition, display callbacks, guest exit and server shutdown separately.
+Keep P0.1 and P0.2 open. Verify the effect of a missing handler and clean exit before starting P0.3. The next comparison needs synchronized input markers and independently observed real responses. Keep the original prototype as the direct display reference.
 
 ## Verified baseline
 
@@ -24,4 +24,4 @@ The FG host currently accepts 1608×904 motion and depth and a 1080p scene. At 7
 
 The recorded SDR substitution can precede a rejected submission. Require a current-frame stock fallback before enabling replacement. Check b6 jitter, vector sign, depth, history resets and missing lists against the flickering edges. The cause of the flicker remains open.
 
-The next useful evidence is a matched FG off/on comparison with acquisition, completion and display timestamps, input markers, missed drawables and clean teardown. Keep the existing synthetic and live midpoint results as reference fixtures. The combined path is a proposal.
+The next comparison needs a direct display join, stage-specific GPU cost and synchronized input markers. Keep the existing synthetic and live midpoint results as reference fixtures. The combined path is a proposal.

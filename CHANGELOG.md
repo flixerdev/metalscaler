@@ -4,6 +4,8 @@ MetalScaler is experimental research software. Versions describe technical miles
 
 ## [Unreleased]
 
+- Tested the revised standalone FG host in Discovery Tour. Three 30-second off/on pairs showed zero generated displays. Mapped the shutdown overflow to Steam in the diagnostic launch and documented the remaining pacing, latency and shutdown gates in the [live report](docs/testing/odyssey-fg-pacing.md).
+
 - Rechecked the standalone Odyssey display trace and documented the limits of the Wine exception evidence. The matched pacing and input-latency tests remain open. See the [research handoff](docs/handoff.md).
 
 ## [0.2.0-alpha.7] — 2026-12-26
