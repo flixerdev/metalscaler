@@ -67,7 +67,7 @@ The three MetalFX stages took 2.80 ms at the median across 78 unambiguous matche
 
 **Frame generation remains experimental.** A camera-turn capture showed a feature moving 32 pixels between real frames and 16 pixels in the generated midpoint. In a separate 4.76-second Instruments interval, 142 real and 139 generated drawables matched direct display swaps. That measured **29.79 real FPS and 58.83 combined displayed FPS**. Median interpolation GPU time was 4.72 ms per real display interval. Combined frame intervals were 14.36 ms at the median and 29.62 ms at P95. The real-frame presentation hook to display median was 43.61 ms. End-to-end input latency remains unmeasured.
 
-The [FG3 live validation](docs/testing/odyssey-fg-pacing.md) recorded zero generated displays. The [standalone presentation study](docs/testing/fg-coordinated-presentation.md) found that coordinating both requests can preserve ordering, with a measurable real-frame delay.
+The [FG3 live validation](docs/testing/odyssey-fg-pacing.md) recorded zero generated displays. The [standalone presentation study](docs/testing/fg-coordinated-presentation.md) found that coordinating both requests can preserve ordering, with a measurable real-frame delay. The [four-tick MetalFX follow-up](docs/testing/fg-metalfx-presentation.md) reached 68.61 combined FPS in a short standalone window. Midpoint spacing error reached 10.44 ms P95.
 
 ### macOS app preview
 

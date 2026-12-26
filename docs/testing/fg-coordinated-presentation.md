@@ -47,7 +47,9 @@ The paired run met the steady yield, real-rate and combined P95 targets against 
 
 Sample time here is the CPU timestamp just before real acquisition. Sample-to-real P95 rose by 12.83 ms, below one immediate-control median interval of 20.88 ms. Measuring from the intended sample clock instead gives 23.46 versus 35.87 ms P95, a 12.41 ms increase. These are synthetic presentation delays. The immediate run had startup losses and the runs were short and sequential. Physical input, game response, sustained cadence and the cost of interpolation remain unmeasured.
 
-## Next experiment
+## Follow-up design
+
+The [standalone MetalFX follow-up](fg-metalfx-presentation.md) reports the fault injections, surface joins and short interpolation comparison.
 
 Keep the single presentation owner and the three-drawable limit. Reuse the standalone probe and private reader. Compare the three-tick schedule with a four-tick real cadence and a matched immediate control. Inject a 5 ms readiness delay and a single 100 ms stall. Record target, actual request, acquisition, completion and presentation for each ID. Check whether a late pair can be skipped before acquiring a midpoint, with the real released promptly and the next pair re-anchored. A missing handler must leave the producer able to progress and teardown must report the missing event within a bounded timeout. The current probe waits for completion, has no late fallback and aborts on a drain timeout.
 

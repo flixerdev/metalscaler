@@ -1,6 +1,6 @@
 # MetalScaler research handoff · 26 December 2026
 
-**Next session** — Run the [standalone presentation follow-up](testing/fg-coordinated-presentation.md#next-experiment) with injected readiness delays and a stall before using MetalFX. Keep the private lab stock. The previous callback was missing at 4,083 FG3 deadline rejections because the preceding real display was still in the future. The synthetic presenter ordered all 119 midpoints without waiting for callbacks, but real-frame delay rose by 12.83 ms at P95. Verify spacing, fallback and drain before considering DXMT. Keep the [P0 gates](roadmap.md) open.
+**Next session** — Repeat the [four-tick standalone MetalFX experiment](testing/fg-metalfx-presentation.md) with a measured reserve for drawing and presentation before optional acquisition. The short run delivered 47 of 49 warmed midpoints and reduced combined P95 from 34.79 to 27.83 ms. The synthetic control reached 20.88 ms. MetalFX midpoint error reached 10.44 ms P95 and the full run missed three of 59 pairs. Check request lead against observed refresh phase and require a complete surface join. Keep the private lab stock and the [P0 gates](roadmap.md) open.
 
 ## FG3 live evidence
 
