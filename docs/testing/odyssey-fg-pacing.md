@@ -2,6 +2,8 @@
 
 The revised host reached Discovery Tour in Attika. The diagnostic run produced **zero generated displays** in 1,201 consecutive warmed submissions. The three timed pairs also produced zero. The live acceptance gates remain open.
 
+The [presentation follow-up](fg-coordinated-presentation.md) joins the rejected submissions to eventual display timestamps and isolates spare contention in a standalone Metal test.
+
 ## Configuration and controls
 
 Apple M4, 16 GB, macOS 27.2, archived CrossOver Preview build 20261211, DXMT, Odyssey build 17083392. The isolated prefix used Low AA, 100% pixel density, SDR, VSync and the frame cap disabled. The game window measured 1920 × 1080 on a 144 Hz display with a 3840 × 2160 backing surface. The INI refresh field read 60 Hz. The window check supplied the actual display mode. Ubisoft overlay was disabled through the launcher.

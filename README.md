@@ -67,6 +67,8 @@ The three MetalFX stages took 2.80 ms at the median across 78 unambiguous matche
 
 **Frame generation remains experimental.** A camera-turn capture showed a feature moving 32 pixels between real frames and 16 pixels in the generated midpoint. In a separate 4.76-second Instruments interval, 142 real and 139 generated drawables matched direct display swaps. That measured **29.79 real FPS and 58.83 combined displayed FPS**. Median interpolation GPU time was 4.72 ms per real display interval. Combined frame intervals were 14.36 ms at the median and 29.62 ms at P95. The real-frame presentation hook to display median was 43.61 ms. End-to-end input latency remains unmeasured.
 
+The [FG3 live validation](docs/testing/odyssey-fg-pacing.md) recorded zero generated displays. The [standalone presentation study](docs/testing/fg-coordinated-presentation.md) found that coordinating both requests can preserve ordering, with a measurable real-frame delay.
+
 ### macOS app preview
 
 The [SwiftUI app](Manager) lists CrossOver bottles and NotProton environments and exports diagnostics. The deployment test exercises install, restore and recovery on disposable files. All 14 Swift tests passed with the private WineMetal fixtures supplied. Detected environments are read-only. [App preview and build instructions](docs/releases/v0.2.0-alpha.6.md)
@@ -284,7 +286,7 @@ A spatial scaler can operate on one color image. A temporal scaler also needs da
 
 The D3D11 observer in dashdogy’s MFG-Unlocker tracks which passes feed the displayed image, checks candidates across frames and preserves inputs before destructive operations. Its pacing code also bounds the time a ready frame can wait. These policies are candidates for DXMT and MetalFX.
 
-Odyssey’s 70% Temporal and 2× frame generation trials ran separately. The next experiment will measure standalone FG pacing and investigate the Wine stack overflow. Combining the paths requires a current-frame fallback and a new motion and depth geometry check.
+Odyssey’s 70% Temporal and 2× frame generation trials ran separately. The revised FG host produced zero midpoints in three timed pairs. A standalone Metal test with synthetic midpoints preserved ordering without waiting for the previous real display callback. Combined interval P95 improved from 27.83 to 20.88 ms, while sample-to-real P95 rose by 12.83 ms. [Presentation experiment and next steps](docs/testing/fg-coordinated-presentation.md) Combining the paths requires a current-frame fallback and a new motion and depth geometry check.
 
 [Source review and licensing](docs/research/mfg-unlocker.md) · [Current handoff](docs/handoff.md) · [Implementation roadmap](docs/roadmap.md)
 

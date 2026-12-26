@@ -1,8 +1,8 @@
 # MetalScaler research handoff · 26 December 2026
 
-**Next session** — Replay the three FG-on windows with the private deadline reader. Test whether limiting real frames in flight changes the age of the previous display at submission. Measure the effect on real drawable waits, input response and GPU completion before changing admission. Start with a short direct trace and verify the export before collecting matched windows. See the [live report](testing/odyssey-fg-pacing.md) and [P0 gates](roadmap.md).
+**Next session** — Run the [standalone presentation follow-up](testing/fg-coordinated-presentation.md#next-experiment) with injected readiness delays and a stall before using MetalFX. Keep the private lab stock. The previous callback was missing at 4,083 FG3 deadline rejections because the preceding real display was still in the future. The synthetic presenter ordered all 119 midpoints without waiting for callbacks, but real-frame delay rose by 12.83 ms at P95. Verify spacing, fallback and drain before considering DXMT. Keep the [P0 gates](roadmap.md) open.
 
-## Standalone FG follow-up
+## FG3 live evidence
 
 FG3 reached Discovery Tour at 100% density. Three alternating 30-second pairs yielded zero generated displays from 4,154 eligible submissions. Real FPS fell 4.2–5.1% and combined P95 worsened in each pair. The first direct trace was interrupted during finalization. The six windows use presentation callbacks. Two pairs had zero timestamps. The input latency proxy remains unavailable.
 
