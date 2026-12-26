@@ -2,6 +2,8 @@
 
 **Review date:** 2026-12-14. Upstream projects change; verify the cited configuration, source, release, and API availability before each implementation milestone. This document distinguishes upstream-documented behavior from MetalScaler hypotheses.
 
+The [MFG-Unlocker source review](research/mfg-unlocker.md) traces D3D11 scene discovery, temporal replacement and presentation against the later Odyssey experiments. See the [handoff](handoff.md) for the current baseline.
+
 ## 1. Graphics paths are not interchangeable
 
 On macOS, a game's Direct3D calls may pass through different translation stacks. The path determines which resources and synchronization objects are visible to a potential effect:
