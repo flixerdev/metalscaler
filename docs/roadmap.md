@@ -6,6 +6,16 @@
 
 **Scope** — These are proposed tasks for the private D3D11/DXMT lab. Paths below are relative to the lab source or the corresponding DXMT checkout. The public repository contains the app, research scaffold and documentation. See the [handoff](handoff.md), [MFG-Unlocker source review](research/mfg-unlocker.md) and [validation plan](validation-plan.md).
 
+## Current priorities — December 27, 2026
+
+Approximate engineering effort for the next phase:
+
+1. **60% — MetalFX Temporal.** Complete stock DXMT shadow validation, resolve the startup stall, verify live motion/depth/history and SDR/HUD fallback, then reduce GPU overhead. Prefer the existing Apple-native route where it meets the requirements.
+2. **30% — FG1 (2×).** Recover the known working single-midpoint reference and optimize its independent presentation path, GPU overhead, pacing and latency. Treat the later zero-midpoint candidate as a regression to investigate, not a validated improvement.
+3. **10% — Combined integration.** Proceed only after independent correctness and performance gates pass.
+
+FG3 scheduler development and active FSR4 optimization are deferred. Preserve their existing research and rollback points. The detailed tasks below remain the technical acceptance criteria; they are not an instruction to execute in numerical order. Prioritize stock temporal replay and live fallback/motion checks before FG optimization, and leave broader engine support until the primary path is reliable.
+
 ## Global constraints
 
 Use an isolated copy with pinned wrapper, DXMT and observer versions. Preserve the prior build and traces. Use the same game build, Low AA, SDR, fixed display mode, stable camera and warmed caches. Record settings, actual texture dimensions and real versus generated displays. Restore stock and verify hashes after each run. Keep source, captures and raw logs from the lab private.
