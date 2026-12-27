@@ -154,3 +154,21 @@ The pinned DXMT implementation stores the scaler vector on the context. NGX unpa
 The stock replay host created two devices and verified distinct immediate contexts. It alternated the same five A and B inputs on independent devices, one shared context, one shared context with feature destruction and recreation before every evaluation, and one shared context with reset on every handoff. Each size completed 40 evaluations. Both independent streams matched every uninterrupted FP16 reference byte. The shared run reproduced the earlier separate-output A results. Recreating each handle reproduced every shared-context output byte for both streams. A reset on every handoff matched the first fresh frames and changed subsequent accumulated frames, as expected. The earlier cut control established exact reset recovery for the same B input.
 
 Use one owner per context and compatible key. Invalidate on a missing frame, cut, resize, device change or failed submission. A new handle alone cannot reset the history. Independent devices provide a diagnostic control. No second device is needed for Odyssey's single main view.
+
+## SDR consumer replay · 27 December 2026
+
+A game-free stock D3D11 host used the isolated build’s CRC-verified SDR pixel shader `1416ca7a` with a diagnostic fullscreen triangle, linear clamp sampler, unit brightness and synthetic HUD. The original captured RT0 was bound at t86 at 1344×756 or 1920×1080. The HUD was bound at t85. The diagnostic rendered the native draw first through an executed deferred command list. It rendered the candidate into a separate target using the same pixel shader. Candidate scene alpha came from the native reference, expanded per channel at 70%.
+
+The immediate context cleared the FP16 output to −4 before evaluation. A GPU reduction flagged any nonfinite or sentinel channel across the full output. A final compute dispatch copied the alternate SDR result only if the flag was clear. The host withheld that dispatch if the clear or alternate list was omitted or submission was duplicated. The submission checks use host knowledge of the recorded operations. The pixel test runs on the GPU. Readbacks occurred after selection.
+
+Each size completed 30 rows, including a preceding valid frame and explicit recovery reset for every condition. The invalid motion format returned 1 and logged format 70. The missing clear and stale cases retained the entire prior output. The partial test copied the previous left half into a cleared target and left the right half at −4. The duplicate test evaluated twice. The missed composite finished a list without executing it.
+
+| Compared with native SDR | 1128×640 changed pixels | 1608×904 changed pixels |
+| --- | ---: | ---: |
+| Invalid motion, skipped evaluation, missed clear list, stale output, partial write, duplicate evaluation or missed alternate composite | 0 each | 0 each |
+| Unsafe stale output with the clear requirement bypassed | 2,035,516 | 1,867,135 |
+| Valid alternate | 1,250,034 | 1,832,475 |
+
+All protected outputs matched all four native channels. The saved source scene and HUD were unchanged. Candidate alpha matched the uploaded native reference. Opaque HUD pixels matched even in the unsafe control. Every explicit reset reproduced the fresh FP16 and SDR references exactly.
+
+The game’s actual deferred draw still needs an execution-time join. The existing private 70% callback redirects t86 while recording and fills the replacement later. A missed fill can therefore expose an old target. Keep the original binding and draw. For a live shadow test, record the executed resolve and SDR list generations, prove t85 and native t86 identity, and track RT1/2 through next-frame t89/t90. A silent rejection also requires a reset policy before the next accumulation. The GPU flag alone cannot inform a CPU-side NGX reset without a completion signal. The extra draw and dispatches here are diagnostic costs.
