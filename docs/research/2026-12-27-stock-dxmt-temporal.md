@@ -260,4 +260,22 @@ To isolate the GPU code from startup, a game-free host compiled the same diagnos
 
 All six valid results were finite, changed 1,571,171–1,862,553 pixels against the native reference and preserved every opaque HUD pixel. The first FP16 result matched the earlier reset reference exactly. Invalid motion, skipped evaluation, half-written output, missed clear with stale output, missing alternate draw and a second skip all preserved the complete native RGBA. The half-written result had 4,147,200 sentinel channels. The missed clear retained the previous FP16 surface byte for byte. The host withheld selection on known missed lists. The test did not exercise the observer callbacks or actual game output target.
 
-Next, compare startup with the last successful observer under the same isolated conditions. Confirm the SDR target format and capture post-draw RT1/2 before enabling same-process evaluation. Require evidence of executed work and a reset after a rejected frame. Keep visible routing disabled.
+## Stock startup comparison · 27 December 2026
+
+The isolated stock game reached the **main menu** on one of two launches. Both used the same M4, macOS 27.2.1, Preview 27.0.0.41531, DXMT, Steam build 17083392 of Odyssey, Low AA, SDR, 70% density and 1920×1080 output. The stock controls used the original game binaries with no local D3D11 proxy or add-on. Steam ran with `-offline -silent`. Ubisoft Connect reported its offline settings as false in all five launches.
+
+| Run | Startup evidence | Last confirmed stage |
+| --- | --- | --- |
+| Gameplay reference | Steam tracked a second Odyssey process 41 seconds after the first. ReShade loaded the capture observer. | Discovery Tour and six bursts |
+| First diagnostic | The initial Odyssey process loaded the proxy and launched Ubisoft Connect. The log stopped at delayed DXGI hooks. | Launcher handoff before add-on load |
+| Diagnostic retry | Steam tracked a second Odyssey process after 37 seconds. The add-on loaded and the swapchain resized. | Warning screen before capture |
+| Stock, immediate request | Steam tracked the initial game and launcher at 18:38:18 and 18:38:20. Ubisoft Connect displayed “Preparing to launch your game”. | Steam removed the game at 18:40:01, 103 seconds after the first process |
+| Stock, delayed request | Steam reported startup complete at 18:41:12. The request followed at 18:41:23. Steam tracked Odyssey at 18:41:24 and again at 18:42:20. | Main menu after the warnings and content check |
+
+For the first stock control, pass `-applaunch 812140` with the initial Steam command. For the second, wait for a new `System startup time:` entry in the isolated Steam console log, wait ten seconds, then issue the same launch request through the running client. The second run also enabled Wine process and PID tracing. Both controls had a 240-second limit. I stopped the first after Steam removed the game and the second at the menu. The delayed run briefly showed an overlay prompt and advanced to achievement synchronization without a successful automated click. The overlay remained disabled.
+
+The first stock control reproduced the early handoff failure with the observer absent. The initial executable load alone is insufficient evidence of game startup. The delayed run mapped Preview DXMT D3D11, DXGI and WineMetal in the later game process. Their hashes matched the runtime table above. A two-second sample showed both DXMT workers waiting shortly before the game opened its 1920×1080 window. The same wait pattern in the diagnostic retry cannot establish a deadlock. The successful gameplay run and retry also shared 19 D3D10 hook errors and byte-identical active module lists. Their observer binaries differed.
+
+The launch timing, extra tracing and launcher state all varied. One menu arrival leaves the cause and repeatability open. Both stock controls ended with empty capture directories. The isolated server stopped and the three stock DLLs and INI matched the saved hashes and both prelaunch copies. The game executable, NVNGX, storage routes and absence of local overrides passed the isolation checks.
+
+For the next session, repeat the delayed stock launch with the same tracing and verify entry into Discovery Tour. If that works consistently, add the proxy alone, then the known capture observer, then the diagnostic observer. Record the second game process and the last visible stage each time. Use the existing list-close and present callbacks to check the actual SDR target and post-draw history before enabling same-process evaluation. Keep the native draw active. The live fallback, HUD, synchronization, reset and timing checks remain open.
