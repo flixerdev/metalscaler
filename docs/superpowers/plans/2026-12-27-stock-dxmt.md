@@ -30,3 +30,9 @@ Use the existing isolated lab. Pause FG3 scheduler development. Keep visible rou
 - [x] Test current-frame ownership with a separate diagnostic target. Compare full RGBA against native plus HUD for invalid, skipped, missing, duplicate and partial submissions. Require exact recovery on reset.
 - [ ] At the live SDR consumer, record t85, t86, RT1/2, draw count and history continuity. Keep the original draw on every failure.
 - [ ] Only after the correctness gates pass, compare matched native, stock and private paths. Record copies and conversions individually and use three alternating 30-second pairs. Commit the decision and update the handoff.
+
+## Interrupted capture and motion audit
+
+- [x] Verify the interrupted clone against the stock backups and archive its deployment. Check the Preview Wine refresh separately from DXMT.
+- [x] Split the archived pans by signed dominant displacement. Compare decoded motion with camera reprojection at measured depth and at the far plane. Test sign, scale and jitter on identical pixels.
+- [ ] Collect a bounded 1128×640 gameplay burst with the native draw intact. Check loaded modules, packet lengths, consecutive epochs, signed motion and RT1/2 continuity. Restore the clone and verify hashes before analysis.

@@ -22,7 +22,8 @@ The [December 27 architecture investigation](research/2026-12-27-metalfx-archite
 - [x] Reproduce the stale-output case with an invalid motion format and a missed clear. Compare the protected diagnostic composite against current native RGB, preserved alpha and a synthetic HUD.
 - [x] Localize the peak at the 1608×904 stone rim. Check history, jitter and motion controls against the same crop.
 - [x] Verify independent device isolation and shared-context contamination after handle recreation.
-- [ ] Limit the stock shadow adapter to one compatible stream and reject ambiguous ownership. Validate both motion axes on measured game geometry.
+- [x] Audit 1608×904 signed pans against measured depth and jitter. Check archived native history continuity.
+- [ ] Limit the stock shadow adapter to one compatible stream and reject ambiguous ownership. Validate both motion axes on 1128×640 game geometry and track moving foreground objects.
 - [x] Exercise the game’s SDR shader in the replay host with a synthetic HUD. Verify full RGBA on seven protected faults and a stale-output control.
 - [ ] Repeat the fault tests at the live SDR draw. Require current stock RGB, preserved alpha and UI, no stale pixels and reset on recovery. Retain the native passes until every history consumer and fallback is accounted for.
 - [ ] Attribute GPU cost by pass. Remove only a proven redundant copy or conversion per comparison. Use the same native density for the control. Require a measured benefit before promoting the route.

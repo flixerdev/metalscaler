@@ -172,3 +172,33 @@ Each size completed 30 rows, including a preceding valid frame and explicit reco
 All protected outputs matched all four native channels. The saved source scene and HUD were unchanged. Candidate alpha matched the uploaded native reference. Opaque HUD pixels matched even in the unsafe control. Every explicit reset reproduced the fresh FP16 and SDR references exactly.
 
 The game’s actual deferred draw still needs an execution-time join. The existing private 70% callback redirects t86 while recording and fills the replacement later. A missed fill can therefore expose an old target. Keep the original binding and draw. For a live shadow test, record the executed resolve and SDR list generations, prove t85 and native t86 identity, and track RT1/2 through next-frame t89/t90. A silent rejection also requires a reset policy before the next accumulation. The GPU flag alone cannot inform a CPU-side NGX reset without a completion signal. The extra draw and dispatches here are diagnostic costs.
+
+## Interrupted deployment recovery · 27 December 2026
+
+The interrupted isolated Steam launch reached ReShade DXGI hooks. Steam recorded the game and Ubisoft launcher. The capture directory was empty. The launch and cleanup scripts depended on a different working directory and assumed the original system DLL hashes. Preview had refreshed the clone's three DLLs to the exact copies under its Wine library. The original lab still matched the backups.
+
+I checked the isolated Steam library, game manifest, document and save routes, link isolation, executable identity and inactive runtime. I archived the proxy, observer, settings, logs, empty capture directory and refreshed DLLs. From the temporal lab root, `python3 -B analysis-20261227/live/restored.py` restored the original clone and rechecked its hashes. The recovery script is specific to the interrupted deployment.
+
+| File | SHA-256 after restoration |
+| --- | --- |
+| d3d11.dll | `87870a8df5b0c9276ad6f673c8f052090b04e6157d5a201b58138173f818b5c3` |
+| dxgi.dll | `492103fff66d872c34978058df1699ccf7147e0c1cbfa35dd6c2dcb6aa29a287` |
+| winemetal.dll | `5e67638abcfae80af44c8c26aa6f62ea0e6824a3ffcedbc8aeeac3e4bd5c45be` |
+| ACOdyssey.ini | `4b30fe26e204633727282c052bf1e1ca1e68f95868ddfe7189c94ef86fe70a72` |
+
+The installed CrossOver Preview 27.0.0.41531 DXMT WineMetal SHA-256 was `3bdac2227cf4f4c4ac20c083abb0617af5482bfea277605df6bae9df79799409`. The old rollback hashes identify the original bottle files. The active DXMT modules must be checked separately.
+
+## Signed gameplay motion · 27 December 2026
+
+The 1608×904 archive supplies moving geometry missing from the stationary replay. The offline check used Python 3, NumPy 2.3.5 and the existing chain decoder. Run `python3 -B analysis-20261227/signed.py` from the temporal lab with the sibling chain archive available. Across 184 adjacent pairs, all four byte comparisons returned zero differences (RT0 against RT1, RT1 against next history, RT2 against next mask, RT0 against SDR scene). RGB changed on all 184 pairs. The mask stayed constant, so its equality alone cannot prove a fresh write.
+
+For five pan bursts, the test decoded packed velocity into previous-frame input pixels and subtracted the change in b6 jitter. It compared bilinear predictions against mean RGB on a common interior mask with view depth between 0 and 1000 and at least 256 usable pixels per tile. The axis follows the scripted pan. The sign follows the median sampling displacement. Errors are medians of tile MAE in 8-bit levels. Projection residuals are medians of per-tile median Euclidean distances in input pixels.
+
+| Pan | Tiles | Shift px | Unit | Flip axis | No jitter | Measured depth | Far plane | Unit wins |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| X+ | 8 | 2.74178 | 3.67483 | 9.85306 | 4.64195 | 0.01376 | 2.77286 | 7 |
+| X− | 25 | −4.00930 | 2.75384 | 18.44767 | 5.39095 | 0.01609 | 9.28841 | 20 |
+| Y+ | 24 | 8.05681 | 2.28876 | 27.49505 | 6.14429 | 0.03103 | 5.39695 | 24 |
+| Y− | 47 | −7.18641 | 3.53785 | 26.83470 | 5.85074 | 0.01447 | 4.20918 | 47 |
+
+Unit scale won 98 of 104 comparisons against reversed, zero, half and double motion. Double won five horizontal tiles and half won one. Unit beat a single-axis flip on 103 tiles and omission of jitter on 99. The camera reprojection used the inverse perspective matrix and the previous view projection. Measured depth reduced the median residual in every group. Keep the existing sign, input-pixel scale and jitter convention for the next shadow run. These are native tile comparisons on camera motion. Moving objects, sky, disocclusion and the live stock output need separate evidence.
