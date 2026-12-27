@@ -202,3 +202,48 @@ For five pan bursts, the test decoded packed velocity into previous-frame input 
 | Y− | 47 | −7.18641 | 3.53785 | 26.83470 | 5.85074 | 0.01447 | 4.20918 | 47 |
 
 Unit scale won 98 of 104 comparisons against reversed, zero, half and double motion. Double won five horizontal tiles and half won one. Unit beat a single-axis flip on 103 tiles and omission of jitter on 99. The camera reprojection used the inverse perspective matrix and the previous view projection. Measured depth reduced the median residual in every group. Keep the existing sign, input-pixel scale and jitter convention for the next shadow run. These are native tile comparisons on camera motion. Moving objects, sky, disocclusion and the live stock output need separate evidence.
+
+## 1128×640 gameplay and captured HUD · 27 December 2026
+
+The isolated game reached the Discovery Tour with Low AA, SDR, 70% density and 1920×1080 display. The player supplied the camera and character movement. The observer left native rendering active. The live process mapped Preview 27.0.0.41531 DXMT D3D11, DXGI and WineMetal. The game used the observer proxy. Stock NGX evaluation ran separately in the game-free host.
+
+| Runtime file | SHA-256 |
+| --- | --- |
+| DXMT d3d11.dll | `265cbca903328e3ddffd5a1b7dc80427d21fbab8458c48797c9d22c427fa038c` |
+| DXMT dxgi.dll | `73bcdb6f12ff3907020d2465f4874c7e09444e22772a9cee147ae3e47d60f10b` |
+| DXMT nvngx.dll | `f2bc18d5bad1af68e8524fd2f3475daf39bcaf49b5ff3203c37be0947087ca8a` |
+| DXMT winemetal.dll | `c23d21e6ef8331b3140b59d0b41b5cad1c9c8a7654d4715d237059e32837adc7` |
+| DXMT winemetal.so | `3bdac2227cf4f4c4ac20c083abb0617af5482bfea277605df6bae9df79799409` |
+
+The isolated commands were `python3 -B analysis-20261227/pans70.py` and, after closing the prefix-specific server, `python3 -B analysis-20261227/finish70.py`. The latter archived the deployment and verified the four rollback hashes above, NVNGX, game identity, routes and absence of game-local overrides. Each burst had 24 consecutive epochs with the cut flag set only on the first frame. The six ranges were 8081–8104, 8969–8992, 9177–9200, 9673–9696, 9945–9968 and 10377–10400.
+
+### Native draw and history
+
+`python3 -B analysis-20261227/join70.py` checked packet sizes, finite normalized inputs, alpha, depth range, jitter, generations and command-list submission order. All 144 epochs logged the three resolves followed by one SDR pass, with the recorded t85 HUD and t86 RT0 generations matching the submission. All 138 adjacent pairs exchanged the RT1/2 and t89/t90 generations. The initial comparison showed mismatches because the observer copied RT1/2 before the draw. Those snapshots contain the previous contents of the ping-pong targets.
+
+`python3 -B analysis-20261227/lag70.py` verified that native RT0 at epoch N matched t89 at N+1 in all 138 pairs and the pre-draw RT1 at N+2 in all 132 triples. The pre-draw RT1/2 at N+1 matched t89/t90 at N in every pair. Both history and mask changed across each burst. The next-frame input proves the native color chain. A post-draw RT2 snapshot is still needed for a direct current-write test. The SDR output target was outside the capture.
+
+### Motion
+
+`python3 -B analysis-20261227/motion70.py` sampled every fifth pixel on both axes with positive reversed depth and a common interior margin. It excluded components at the packed limits of 225.5 and 128 pixels. Across all pairs, 2,071,963 pixel observations reached at least one limit before masking. Depth ranged from 0 to 0.07025424. Unit-scale motion minus the jitter change won 137 of 138 comparisons against reversal, zero, half and double scale. Half won one walking pair. Flipping the dominant axis won zero and omitting jitter won one.
+
+The table groups pairs with a dominant median displacement above one pixel in magnitude. Errors are median pair MAE in 8-bit levels against the current raw scene.
+
+| Axis | Pairs | Shift px | Unit | Flip axis | No jitter | Half | Double |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| X+ | 29 | 27.43750 | 3.67904 | 12.33153 | 4.49285 | 9.76050 | 12.01557 |
+| X− | 32 | −31.60938 | 3.66560 | 13.68901 | 4.42761 | 9.15812 | 12.62992 |
+| Y+ | 9 | 52.84375 | 4.51999 | 18.74400 | 4.94723 | 12.09438 | 13.08013 |
+| Y− | 19 | −17.62500 | 3.04507 | 13.60948 | 3.91935 | 9.33130 | 11.79298 |
+
+The walking burst's near central region (430 < x < 700, y > 275, depth > 0.025) gave median MAE 1.81630 with unit motion, 2.08946 with jitter alone and 2.22913 with reversed motion. This region includes nearby geometry. An independent moving-object track and a geometric depth check at 1128×640 remain open.
+
+### Stock replay with the game HUD
+
+`python3 -B analysis-20261227/hud70.py` ran 64 rows using the horizontal burst, the captured t85 and 1344×756 t86 textures and the game's SDR pixel shader. The host retained its diagnostic triangle, linear clamp sampler and unit brightness. It paired native and valid stock draws on each frame and tested the seven protected faults plus the unsafe control on frame 8992. `python3 -B analysis-20261227/verify70.py` verified exact captured input bytes and candidate alpha against the expanded native reference. All 24 stock outputs were finite and clear of the sentinel.
+
+All seven protected outputs matched native RGBA byte for byte. The unsafe stale control changed 1,593,889 pixels. No opaque HUD pixel changed on any valid draw or fault. Of 9,561 pixels with nonzero HUD alpha on frame 8992, 1,256 were opaque. The unsafe case changed 5,774 partially transparent HUD pixels. Across the valid sequence, 142,919 partially transparent pixel observations changed with the underlying scene. All reset recoveries were byte-identical.
+
+`python3 -B analysis-20261227/align70.py` compared the downsampled candidate RGB with previous, current and next native scenes. The current scene was closest on all 22 interior frames. Mean absolute differences were 11.59205, 1.11409 and 12.14859 levels respectively. `python3 -B analysis-20261227/reset70.py` forced a reset for every frame. `python3 -B analysis-20261227/compare70.py` verified matching first-frame FP16 and exact recovery at 8992. Over the other 23 frames, mean SDR RGB error against native was 1.25406 with accumulation and 1.09725 with reset. Reset was closer on 19 frames. Agreement with native alone cannot establish temporal stability or image quality.
+
+Stock NGX handles the sampled geometry and retains temporal state. Keep the existing normalization and one owner per context. The next gate is a live shadow evaluation with the actual SDR target, independent post-draw history snapshots and execution-derived rejection. Keep visible routing disabled until those checks pass.

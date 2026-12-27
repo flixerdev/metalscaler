@@ -35,4 +35,7 @@ Use the existing isolated lab. Pause FG3 scheduler development. Keep visible rou
 
 - [x] Verify the interrupted clone against the stock backups and archive its deployment. Check the Preview Wine refresh separately from DXMT.
 - [x] Split the archived pans by signed dominant displacement. Compare decoded motion with camera reprojection at measured depth and at the far plane. Test sign, scale and jitter on identical pixels.
-- [ ] Collect a bounded 1128×640 gameplay burst with the native draw intact. Check loaded modules, packet lengths, consecutive epochs, signed motion and RT1/2 continuity. Restore the clone and verify hashes before analysis.
+- [x] Collect a bounded 1128×640 gameplay burst with the native draw intact. Check loaded modules, packet lengths, consecutive epochs, signed motion and RT1/2 continuity. Restore the clone and verify hashes before analysis.
+- [x] Join live SDR submission to the captured inputs. Check native RT0 against next-frame history and distinguish pre-draw snapshots from written outputs.
+- [x] Use the captured HUD in the stock replay. Check protected faults, opaque pixels, reset recovery and scene alignment.
+- [ ] Capture actual SDR output and post-draw RT1/2. Test an isolated live NGX shadow on the same immediate context with execution-derived rejection. Keep the original draw and compare full native RGBA on failures.
