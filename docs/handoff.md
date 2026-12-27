@@ -1,6 +1,6 @@
-# MetalScaler research handoff · 26 December 2026
+# MetalScaler research handoff · 27 December 2026
 
-**Next session** — Keep the 1 ms admission cutoff. The [four-tick reserve comparison](testing/fg-metalfx-presentation.md#four-tick-reserve-comparison--26-december-2026) yielded 111/118 midpoints at 1 ms and 108/118 at 2.8 ms. The larger reserve reduced late skips but a 37.93 ms optional wait still exceeded the budget. Repeat the four 60-sample runs, changing only the first sample phase in the middle two. Anchor it to an observed display-link target and compare request lead, spacing, full yield and real delay. Keep the private lab stock and the [P0 gates](roadmap.md) open.
+**Next session** — The [December 27 FG3 report](testing/fg3-phase-2026-12-27.md) records 118/118 aligned native midpoints and 114/118 in the outer references. One aligned run reached 10.44 ms midpoint error P95. Keep the 1 ms reserve and the private lab stock. Hold phase fixed while comparing synchronous acquisition with one serial worker, then test delayed cleanup separately. Require complete surface joins and the [P0 gates](roadmap.md) before live deployment.
 
 ## FG3 live evidence
 
