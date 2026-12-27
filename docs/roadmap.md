@@ -21,7 +21,8 @@ The [December 27 architecture investigation](research/2026-12-27-metalfx-archite
 - [x] Compare actual stock and private outputs on consecutive normalized Odyssey frames. Test transfer, depth, jitter and motion perturbations with fixed input bytes. Check same-size stream interleaving and explicit reset.
 - [x] Reproduce the stale-output case with an invalid motion format and a missed clear. Compare the protected diagnostic composite against current native RGB, preserved alpha and a synthetic HUD.
 - [x] Localize the peak at the 1608×904 stone rim. Check history, jitter and motion controls against the same crop.
-- [ ] Limit the stock shadow adapter to a single compatible stream. Two NGX handles on one context shared history even with separate destinations. Test independent contexts and reject ambiguous ownership. Validate both motion axes on measured game geometry.
+- [x] Verify independent device isolation and shared-context contamination after handle recreation.
+- [ ] Limit the stock shadow adapter to one compatible stream and reject ambiguous ownership. Validate both motion axes on measured game geometry.
 - [ ] Repeat the fault tests at the actual SDR draw. Require current stock RGB, preserved alpha and UI, no stale pixels and reset on recovery. Retain the native passes until every history consumer and fallback is accounted for.
 - [ ] Attribute GPU cost by pass. Remove only a proven redundant copy or conversion per comparison. Use the same native density for the control. Require a measured benefit before promoting the route.
 
