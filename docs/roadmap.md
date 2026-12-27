@@ -38,7 +38,8 @@ The [December 27 architecture investigation](research/2026-12-27-metalfx-archite
 - [x] Exercise the game’s SDR shader in the replay host with a synthetic HUD. Verify full RGBA on seven protected faults and a stale-output control.
 - [x] Replay the captured t85 HUD and t86 scene through the SDR shader on stock DXMT. Verify seven protected faults and reset recovery.
 - [x] Verify the offscreen shadow routine against captured inputs and native replay output in the game-free host.
-- [ ] Resolve the startup stall, confirm the live target and repeat the fault tests at the live SDR draw. Require current stock RGB, preserved alpha and UI, no stale pixels and reset on recovery. Retain the native passes until every history consumer and fallback is accounted for.
+- [x] Reproduce stock Discovery Tour gameplay twice, then run the proxy alone and the known observer. Verify 24 consecutive captures and 23 native history pairs. [Startup evidence](research/2026-12-27-stock-dxmt-temporal.md#delayed-launch-and-observer-controls--27-december-2026)
+- [ ] Confirm the actual SDR target and post-draw history, then repeat the fault tests at the live SDR draw. Require current stock RGB, preserved alpha and UI, no stale pixels and reset on recovery. Retain the native passes until every history consumer and fallback is accounted for.
 - [ ] Attribute GPU cost by pass. Remove only a proven redundant copy or conversion per comparison. Use the same native density for the control. Require a measured benefit before promoting the route.
 
 Use the [validation plan](superpowers/plans/2026-12-27-stock-dxmt.md) for the next checks. The FG work below is independent of temporal replacement. D3DMetal 4.0b4 reported both features disabled in the bare probe. Require a positive control in a supported title before considering a D3DMetal adapter.

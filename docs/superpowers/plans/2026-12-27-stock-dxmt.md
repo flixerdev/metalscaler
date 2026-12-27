@@ -40,5 +40,6 @@ Use the existing isolated lab. Pause FG3 scheduler development. Keep visible rou
 - [x] Use the captured HUD in the stock replay. Check protected faults, opaque pixels, reset recovery and scene alignment.
 - [x] Exercise the new offscreen routine in the game-free host after the live run stalled before capture.
 - [x] Compare the two diagnostic launches with the successful observer and two stock controls.
-- [ ] Confirm repeatable stock gameplay with a delayed launch request. Introduce the proxy and observers separately, then verify the live SDR target format.
-- [ ] Capture actual SDR output and post-draw RT1/2. Test an isolated live NGX shadow on the same immediate context with execution-derived rejection. Keep the original draw and compare full native RGBA on failures.
+- [x] Confirm repeatable stock gameplay with a delayed launch request. Test the proxy alone and the known observer. Verify the 24-frame burst and rollback.
+- [ ] Run the capture-only diagnostic and verify the actual SDR target format and post-draw history.
+- [ ] Test an isolated live NGX shadow on the same immediate context with execution-derived rejection. Keep the original draw and compare full native RGBA on failures.

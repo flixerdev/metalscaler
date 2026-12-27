@@ -279,3 +279,26 @@ The first stock control reproduced the early handoff failure with the observer a
 The launch timing, extra tracing and launcher state all varied. One menu arrival leaves the cause and repeatability open. Both stock controls ended with empty capture directories. The isolated server stopped and the three stock DLLs and INI matched the saved hashes and both prelaunch copies. The game executable, NVNGX, storage routes and absence of local overrides passed the isolation checks.
 
 For the next session, repeat the delayed stock launch with the same tracing and verify entry into Discovery Tour. If that works consistently, add the proxy alone, then the known capture observer, then the diagnostic observer. Record the second game process and the last visible stage each time. Use the existing list-close and present callbacks to check the actual SDR target and post-draw history before enabling same-process evaluation. Keep the native draw active. The live fallback, HUD, synchronization, reset and timing checks remain open.
+
+## Delayed launch and observer controls · 27 December 2026
+
+Two consecutive stock launches reached Discovery Tour in Attika. The proxy alone and the known capture observer also reached the same scene. The observer recorded 24 consecutive frames at 70% density. This establishes a repeatable route to gameplay under the tested conditions. The live MetalFX shadow still needs a separate test.
+
+All six runs used the isolated M4 with 16 GB, Preview 27.0.0.41531, stock DXMT, Steam build 17083392, 1920×1080 SDR, Low AA and the same Wine process and PID tracing. Each run waited for a new Steam startup marker and another ten seconds before submitting the launch request. The bound was 240 seconds from request. Times below are rounded from the request to Steam's later Odyssey process or the first captured world view. Screenshots sample the scene at intervals, so the first world time is an upper bound on arrival.
+
+| Configuration | Later Odyssey process | First world capture | Last verified stage |
+| --- | ---: | ---: | --- |
+| Stock 1 | 49 s | — | Discovery Tour loading at timeout |
+| Stock 2 | 65 s | 223 s | Attika, moving pedestrians and Tour HUD |
+| Stock 3 | 48 s | 216 s | Attika, moving pedestrians and Tour HUD |
+| Proxy only | 39 s | 201 s | Attika with ReShade loaded |
+| Known observer 1 | 121 s | — | Discovery Tour loading at timeout |
+| Known observer 2 | 45 s | 194 s | Attika and 24 consecutive captures |
+
+The first observer launch waited at the Ubisoft Connect overlay prompt. After focusing that window and selecting the disabled overlay option, the launcher advanced to achievement synchronization. The second launch used the same observer and selected the same option as soon as the prompt appeared. The later game process arrived about 76 seconds earlier. The overlay remained disabled. The prompt also cleared without input in stock controls. Launcher state and network timing varied, so the comparison does not isolate a cause.
+
+The later game processes mapped the pinned D3D11, DXGI and WineMetal modules. The proxy runs loaded the local D3D11 proxy and stock D3D11. Both observer runs mapped the same add-on and logged the SDR composite binding the resolve at t86. The proxy reached gameplay despite the D3D10 hook errors. Both DXMT workers waited during splash samples and showed activity during subsequent loading samples. All six runs passed prefix shutdown, stock DLL and INI hash checks and storage-route verification.
+
+The final run captured epochs 6433–6456. Each had finite 1128×640 color, motion and depth, the four expected shader submissions, t85 HUD and t86 scene bindings, and 1344×756 native resolve and history. All 23 adjacent pairs matched the earlier native resolve to the next history byte for byte. RT1 and RT2 still contained the previous contents of the destination surfaces. The swapchain resize reported format 28. The SDR draw target requires its own format and identity check.
+
+Next, use the same launch procedure with a capture-only diagnostic. Keep the native draw active and copy SDR and RT1/2 at list close. Require same-epoch submission on the presenting context and compare written RT1/2 with next-frame t89/t90. Only then enable separate NGX shadow evaluation and test fault recovery. The startup timings give no frame-rate or input-latency result.

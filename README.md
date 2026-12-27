@@ -27,7 +27,7 @@ These are approximate effort allocations, not completion percentages or release 
 
 ### Why MetalFX first?
 
-DXMT already exposes a stock NGX-to-MetalFX temporal route. The December 27 investigation exercised this route with captured Odyssey inputs, including history, motion, jitter and protected fallback tests. Rather than duplicate functionality unnecessarily, we will evaluate the existing bridge first and retain the private implementation as a reference. Live startup and SDR delivery validation remain open; replay success does not establish live compatibility.
+DXMT already exposes a stock NGX-to-MetalFX temporal route. The December 27 investigation exercised this route with captured Odyssey inputs, including history, motion, jitter and protected fallback tests. Rather than duplicate functionality unnecessarily, we will evaluate the existing bridge first and retain the private implementation as a reference. Two consecutive stock launches reached Discovery Tour. The proxy and capture observer also reached gameplay, with 23 byte-identical native history pairs. Live SDR output and MetalFX shadow validation remain open. See the [launch and capture results](docs/research/2026-12-27-stock-dxmt-temporal.md#delayed-launch-and-observer-controls--27-december-2026).
 
 ### What success looks like
 
