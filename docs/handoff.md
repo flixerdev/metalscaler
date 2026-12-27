@@ -1,6 +1,8 @@
 # MetalScaler research handoff · 27 December 2026
 
-**Next session** — The [December 27 FG3 report](testing/fg3-phase-2026-12-27.md) records 118/118 aligned native midpoints and 114/118 in the outer references. One aligned run reached 10.44 ms midpoint error P95. Keep the 1 ms reserve and the private lab stock. Hold phase fixed while comparing synchronous acquisition with one serial worker, then test delayed cleanup separately. Require complete surface joins and the [P0 gates](roadmap.md) before live deployment.
+**Next session** — Start with the [architecture investigation](research/2026-12-27-metalfx-architecture.md). Stock DXMT accepted both Odyssey input sizes in a synthetic D3D11 probe. An invalid motion format returned success while leaving the output untouched. Replay normalized game inputs in shadow mode and prove current-frame stock fallback before routing. Keep the private lab stock.
+
+Pause FG3 scheduler work. Use native reconstruction for the independent FG control. Test the [Apple presentation model](https://github.com/apple/game-porting-toolkit/tree/main/game-porting-skills/skills/using-metalfx-frame-interpolation) with one owner of both drawables against the [December 27 reference](testing/fg3-phase-2026-12-27.md). Keep the 1 ms reserve as a comparison point. Require complete surface joins and the [P0 gates](roadmap.md) before live deployment.
 
 ## FG3 live evidence
 
@@ -8,7 +10,7 @@ FG3 reached Discovery Tour at 100% density. Three alternating 30-second pairs yi
 
 The diagnostic run mapped the early fault to an Odyssey launch process and the later stack overflow to Steam after guest exit. The latter followed a Steam client write fault and repeated Wine exception handling faults. The timing launch repeated the early fault. Both drained and rolled back to the verified stock hashes. The Steam launch command returned 1 on the timing run. The origin of the shutdown fault remains open.
 
-Keep P0.1 and P0.2 open. Verify the effect of a missing handler and clean exit before starting P0.3. The next comparison needs synchronized input markers and independently observed real responses. Keep the original prototype as the direct display reference.
+Keep P0.1 and P0.2 open. Verify the effect of a missing handler and clean exit before a live FG run. P0.3 can proceed independently in a synthetic host. The next comparison needs synchronized input markers and independently observed real responses. Keep the original prototype as the direct display reference.
 
 ## Verified baseline
 
