@@ -7,11 +7,37 @@
 
 MetalScaler explores temporal image reconstruction for Direct3D 11 games running on macOS through Wine and CrossOver. It investigates how existing TAA passes can supply color, depth, motion and projection jitter to native reconstruction backends, including MetalFX Temporal and native FSR through an experimental DXMT bridge.
 
-**Current focus:** experimental frame generation and 1080p temporal reconstruction in Assassin’s Creed Odyssey. See the [latest measurements](#latest-development--december-26-2026).
+**Current focus:** Apple-native MetalFX Temporal reconstruction, followed by efficient 2× frame generation in Assassin’s Creed Odyssey. See the [development direction](#development-direction--december-27-2026) and [latest gameplay measurements](#latest-development--december-26-2026).
 
 [Latest research pre-release — v0.2.0-alpha.7](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.7)
 
 [Where to contribute](#where-to-contribute) · [Backend research](#backend-and-api-research) · [Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
+
+## Development direction — December 27, 2026
+
+The goal is to make native Apple graphics reconstruction practical for Windows games on macOS, starting with Direct3D 11 through DXMT. We want a measurable improvement in the gaming experience, not simply a higher reported frame counter.
+
+| Priority | Development effort | Objective |
+| --- | ---: | --- |
+| MetalFX Temporal | 60% | Reliable native reconstruction with lower overhead and validated motion, depth, history and HUD handling. |
+| 2× frame generation (FG1) | 30% | Optimize the existing single-midpoint approach, real-frame latency, pacing and GPU cost. |
+| Combined mode | 10% | Integrate both paths only after their independent correctness and performance gates pass. |
+
+These are approximate effort allocations, not completion percentages or release promises. Native FSR4 remains an alternative research backend; active FSR4 optimization and FG3 development are paused.
+
+### Why MetalFX first?
+
+DXMT already exposes a stock NGX-to-MetalFX temporal route. The December 27 investigation exercised this route with captured Odyssey inputs, including history, motion, jitter and protected fallback tests. Rather than duplicate functionality unnecessarily, we will evaluate the existing bridge first and retain the private implementation as a reference. Live startup and SDR delivery validation remain open; replay success does not establish live compatibility.
+
+### What success looks like
+
+- Stable live temporal reconstruction with correct motion, depth, history resets, SDR output and untouched HUD.
+- Reduced GPU copies, conversions, allocations and synchronization, with a measurable benefit against matched native controls.
+- Reliable single-midpoint interpolation with bounded latency, clean teardown and real-only fallback.
+- Repeatable native, Temporal-only, FG-only and combined comparisons, reporting actual displayed real/generated FPS, frame-time percentiles, quality and latency.
+- Reversible deployment in isolated test environments before any public runtime release.
+
+[Architecture investigation](docs/research/2026-12-27-metalfx-architecture.md) · [Stock DXMT temporal replay](docs/research/2026-12-27-stock-dxmt-temporal.md) · [Detailed roadmap](docs/roadmap.md)
 
 ## Development progress
 
@@ -35,7 +61,7 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 | Odyssey runtime and performance validation | In progress |
 | First stable public release | Planned |
 
-The roadmap counts completed milestones. Odyssey validation is in progress, with experimental results below. The [roadmap workflow](.github/workflows/roadmap-progress.yml) updates the progress graphics.
+The roadmap counts the original completed research milestones, not readiness for a stable release or completion of the revised development priorities. Odyssey validation is in progress, with experimental results below. The [roadmap workflow](.github/workflows/roadmap-progress.yml) updates the progress graphics.
 
 ## Latest development — December 26, 2026
 
@@ -75,7 +101,7 @@ The [SwiftUI app](Manager) lists CrossOver bottles and NotProton environments an
 
 ### Next milestone
 
-Frame generation is the next major milestone. The prototype needs repeatable off/on comparisons, better pacing during stalls, and validation of HUD edges, disocclusion, camera cuts and input latency. The existing interpolation experiment uses native reconstruction at 100%. A later Wine stack overflow remains unexplained. Combining it with lower-resolution MetalFX Temporal is planned. The private integration targets a specific game build and graphics configuration. The release includes the app source and research notes. The game integration and runtime remain private. [Read the full test notes](docs/releases/v0.2.0-alpha.7.md)
+At this December 26 checkpoint, frame generation was the next proposed milestone. The December 27 development direction above now prioritizes MetalFX Temporal. The prototype needs repeatable off/on comparisons, better pacing during stalls, and validation of HUD edges, disocclusion, camera cuts and input latency. The existing interpolation experiment uses native reconstruction at 100%. A later Wine stack overflow remains unexplained. Combining it with lower-resolution MetalFX Temporal is planned. The private integration targets a specific game build and graphics configuration. The release includes the app source and research notes. The game integration and runtime remain private. [Read the full test notes](docs/releases/v0.2.0-alpha.7.md)
 
 ## December 17, 2026 · 15:04 CET (UTC+1)
 
@@ -141,7 +167,7 @@ Method: isolated Captain Spirit D3D11/DXMT process, Apple M4, matching settings 
 
 A guard-affected MetalFX upload run recorded 25 skips, with only 10 detailed reasons preserved. A separate staging-only FSR4 run reproduced both pre-existing guard classes with uploads disabled (two history mismatches and 20 pre-TAA color-view layout rejections). This establishes that uploads are not required to trigger these failures, not that uploads cannot influence their incidence. The exact triggers remain open. No correctness guard has been disabled.
 
-### Current focus
+### Focus at the December 17 checkpoint
 
 1. Audit two TAA ingress constant-buffer reads: **4.87–5.57 ms/frame** of measured CPU wait remains.
 2. Profile the remaining command-buffer boundaries (~4.6–4.8 starts/frame in clean upload runs).
