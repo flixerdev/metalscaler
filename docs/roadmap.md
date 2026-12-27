@@ -14,15 +14,17 @@ The thresholds below are proposed acceptance gates. Compare matched windows with
 
 ## P0 — Validate the stock bridge and independent presentation
 
-The [December 27 architecture investigation](research/2026-12-27-metalfx-architecture.md) verified stock DXMT NGX output at both Odyssey input sizes. It also reproduced a successful return with an untouched output. Prioritize temporal replay and fallback before any visible routing. Keep the existing private runtime as a reference. Pause FG3 scheduler development while testing one presentation owner in isolation.
+The [December 27 architecture investigation](research/2026-12-27-metalfx-architecture.md) established the stock DXMT NGX entry point. The [Odyssey replay](research/2026-12-27-stock-dxmt-temporal.md) tested captured inputs, silent rejection and history ownership. Keep the private reference and pause FG3 scheduler development.
 
 ### First experiment — Stock DXMT temporal replay
 
-- [ ] Replay normalized Odyssey inputs on the stock D3D11 NGX path at 1128×640 and 1608×904. Compare with the private path in shadow mode. Validate transfer, depth, jitter, motion, history isolation and the current-frame fallback in section 3.
-- [ ] Test a valid frame followed by a rejected submission, missed list or invalid format. Require current stock RGB, preserved alpha and UI, no stale pixels and reset on recovery. Retain the native passes until every history consumer and fallback is accounted for.
+- [x] Compare actual stock and private outputs on consecutive normalized Odyssey frames. Test transfer, depth, jitter and motion perturbations with fixed input bytes. Check same-size stream interleaving and explicit reset.
+- [x] Reproduce the stale-output case with an invalid motion format and a missed clear. Compare the protected diagnostic composite against current native RGB, preserved alpha and a synthetic HUD.
+- [ ] Limit the stock shadow adapter to a single compatible stream. Two NGX handles on one context shared history even with separate destinations. Test independent contexts and reject ambiguous ownership. Validate both motion axes on measured game geometry.
+- [ ] Repeat the fault tests at the actual SDR draw. Require current stock RGB, preserved alpha and UI, no stale pixels and reset on recovery. Retain the native passes until every history consumer and fallback is accounted for.
 - [ ] Attribute GPU cost by pass. Remove only a proven redundant copy or conversion per comparison. Use the same native density for the control. Require a measured benefit before promoting the route.
 
-The FG work below is independent of temporal replacement. D3DMetal 4.0b4 reported both features disabled in the bare probe. Require a positive control in a supported title before considering a D3DMetal adapter.
+Use the [validation plan](superpowers/plans/2026-12-27-stock-dxmt.md) for the next checks. The FG work below is independent of temporal replacement. D3DMetal 4.0b4 reported both features disabled in the bare probe. Require a positive control in a supported title before considering a D3DMetal adapter.
 
 ### 1. Diagnose independent FG at 100%
 

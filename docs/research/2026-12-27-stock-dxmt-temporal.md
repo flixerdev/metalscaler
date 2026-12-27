@@ -1,0 +1,132 @@
+# Odyssey temporal replay with stock DXMT · 27 December 2026
+
+**Decision.** Continue with a single-stream stock NGX shadow adapter. Keep the private path as the reference. The bridge produced real reconstructed pixels. A successful evaluation can still leave stale output, and separate feature handles did not isolate history. Require a current-frame fallback at execution before changing the visible game route.
+
+The starting commit was [6933d252a2709d0e42866a4858410637fbc55d5c](https://github.com/flixerdev/metalscaler/commit/6933d252a2709d0e42866a4858410637fbc55d5c). The [architecture investigation](2026-12-27-metalfx-architecture.md) established the API and synthetic flat-field baseline. The private observer reference was `adec5b21c016b05e72d5f4e2c729d907bf160104`. The trials used an M4 with 16 GB on macOS 27.2.1, x64 D3D11 under FEX and the arm64 Wine loader. Stock used CrossOver Preview 20261223, build 41531. The private reference used the archived 20261211 build 41428 with the Scale70 geometry change and MetalFX selected. The comparison includes runtime and descriptor differences.
+
+## Capture and replay
+
+The archived shadow files contained three 64×64 output tiles and reference samples on four frames. The FG files paired real and generated drawables. The Scale70 traces recorded timings and screenshots. None supplied a consecutive set of full normalized planes. I made a separate copy of the isolated bottle and added a bounded diagnostic capture to the existing observer. The original lab and the capture clone now match the saved INI and three stock DLL hashes. The game used Low AA, SDR and 1920×1080 output. The observer checked shader identity, list order, resource generations, geometry and epoch. It copied the pre-reconstruction inputs and native RT0, then ran the existing normalization shader. It saved the planes after dispatch and before any temporal evaluation. The capture ran with the original game composite and native resolves.
+
+Each replay used the same saved bytes in two independent processes. The input planes were RGBA16F linear color with alpha one, R32F reversed depth and RG16F motion in input pixels. The output was RGBA16F at 1920×1080. The private path used the existing 88-byte descriptor, Submit.dll and fenced MetalFX host. The stock path used D3D11 NGX feature 1 with flags 11, quality 2, full input subrect, unit motion scale and pre-exposure, no exposure texture, recorded b6 jitter and reset on the first frame. The diagnostic copied each result to staging and read every row using the mapped pitch. There was no swapchain in the replay.
+
+## Output comparison
+
+Compare the three linear RGB channels at all 2,073,600 output pixels per frame. MAE is the mean absolute channel difference across pixels and frames. Peak is the largest individual channel difference. The native reference is the game's own resolve and can differ in filtering and history. It provides a useful diagnostic, especially for transfer, without defining ground truth.
+
+| Game input | Frames | Stock vs private MAE | Peak | Channels differing by more than 0.01 | Pixels with any channel differing by more than 0.01 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1608×904 | 24 | 0.000339 | 0.4871 | 501,619 / 149,299,200 | 226,109 / 49,766,400 |
+| 1128×640 | 24 | 0.0000491 | 0.0558 | 3,013 / 149,299,200 | 1,225 / 49,766,400 |
+
+At 1608×904, epochs 5409–5432 captured the pre-HUD scene behind the pause menu. The raw scene changed by 0.01483 mean absolute RGB per adjacent pair. The normalized depth ranged from zero to 0.02825. The largest absolute motion component was 0.469 input pixels. All 24 outputs on each path were finite with no sentinel and identical alpha between paths. The first reset frame differed by 0.000295 MAE and the other 23 averaged 0.000341. Across the sequence, 5,878 channel samples differed by more than 0.1. The small mean hides localized differences. The stock and private descriptors also differ in input-content configuration and synchronous initialization. This experiment does not isolate a cause.
+
+At 1128×640 the 24 packets span epochs 5977–6000 in the animated loading sequence. Depth ranged from 0.0013 to 0.06758. Motion reached 225.5 input pixels. The largest disagreement occurred on the first reset frame. The loading animation gives no independent measurement of camera motion. The 1608×904 view and this sequence both require follow-up on moving geometry.
+
+### Input controls
+
+The GPU transfer matched the provisional sRGB decode of the saved 8-bit scene to within 0.000488 in linear RGB at 1608×904. I replayed the first eight frames with one change at a time, keeping the reset on the first frame. The table gives mean absolute SDR RGB error against the saved native scene over frames two through eight. The normal route encodes reconstructed RGB to sRGB. The encoded-input test feeds the original RGB through the same output curve. The depth test inverts samples while retaining the reversed-depth flag.
+
+| 1608×904 control | Stock | Private |
+| --- | ---: | ---: |
+| Captured values | 0.00574 | 0.00560 |
+| Reset every frame | 0.00744 | 0.00742 |
+| Zero jitter | 0.00684 | 0.00664 |
+| Negate both jitter axes | 0.00914 | 0.00907 |
+| Negate motion X | 0.00588 | 0.00574 |
+| Negate motion Y | 0.00576 | 0.00562 |
+| Zero motion | 0.00583 | 0.00569 |
+| Double motion | 0.00568 | 0.00553 |
+| Invert depth only | 0.00580 | 0.00566 |
+| Encoded RGB as linear | 0.25984 | 0.25986 |
+
+The captured jitter and linear decode fit this view better than the tested alternatives. Repeated resets increased stock frame-to-frame linear RGB change from 0.000685 to 0.002116. The depth and velocity perturbations changed the output only slightly here. A lower error with doubled vectors against a temporally filtered reference does not establish a scale correction.
+
+For independent motion tests, generate five frames of a smooth three-sinusoid field and move it right by 3 or down by 2 input pixels per frame. Use previous minus current motion. Compare the last-frame red channel against the continuous field at output pixel centers, excluding a 60-pixel border. The same test with a moving foreground rectangle uses a 9-pixel sawtooth texture, motion (−4,−2) and reversed depth 0.85 over 0.15. Compare inside the rectangle, excluding 20 input pixels at each edge.
+
+| Stock input | Axis | Unit scale | Reversed | Zero | Double |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1128×640 | Horizontal | 0.01161 | 0.02489 | 0.04959 | 0.04689 |
+| 1128×640 | Vertical | 0.01125 | 0.03988 | 0.05637 | 0.05705 |
+| 1608×904 | Horizontal | 0.01500 | 0.06897 | 0.06212 | 0.05573 |
+| 1608×904 | Vertical | 0.01566 | 0.04879 | 0.07137 | 0.07134 |
+
+Unit scale also had the lowest error for both private translations at both sizes. For the moving object, stock unit errors were 0.0983 and 0.1071. Reversing the motion at 1128×640 yielded 0.0908 and doubling it at 1608×904 yielded 0.1039. The periodic discontinuity makes this a poor sign oracle. Use tracked nonperiodic edges and disocclusions next. Synthetic motion confirms the bridge convention on the smooth field. The game's packed velocity and sky reprojection still need independent geometric validation.
+
+## History ownership
+
+Two stock NGX handles used separate parameter maps on one immediate context. Stream A was a five-frame field with alternating brightness. Stream B used the complementary field. An uninterrupted A run repeated exactly on both backends. Alternating A and B changed the fifth A output. Giving B its own output texture reproduced the same differences. Resetting B on every switch also disturbed A.
+
+| Fifth A frame vs uninterrupted A | Stock 1128 | Private 1128 | Stock 1608 | Private 1608 |
+| --- | ---: | ---: | ---: | ---: |
+| Alternating A/B | 0.01610 | 0.01403 | 0.01681 | 0.01495 |
+| Reset B every time | 0.00413 | 0.00412 | 0.00442 | 0.00333 |
+
+The private test used one extension and provider. The stock test used two handles. The [NGX dispatch](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/nvngx/nvngx.cpp#L80-L151) passes resources and flags to the context. The [context cache](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/d3d11/d3d11_context_impl.cpp) keys on geometry, formats, exposure mode and motion resolution. It has no stream identifier. The observed behavior is consistent with shared scaler history. Restrict the adapter to one owner per compatible context. Reject ambiguous owners and reset on a switch. Test independent contexts separately before supporting multiple views.
+
+For an abrupt synthetic A-to-B cut, stock carried 0.00296 and 0.00411 MAE relative to a reset B frame. Private carried 0.00498 and 0.00356. Explicit reset reproduced the fresh B output exactly in all four cases. This tests reset propagation. It leaves cut detection open.
+
+## Failure and fallback
+
+A valid frame preceded each fault. The second input used a different native scene. The diagnostic ran one GPU compute composite into a separate RGBA8 target. It used the current native scene as the starting value, replaced only RGB when valid, preserved native alpha and blended a fixed synthetic HUD with opaque and translucent areas. The 70% diagnostic expands the 1344×756 native reference per channel with bilinear filtering before upload. This is a replay approximation. The original SDR shader, game UI and RT1/2 were outside the replay.
+
+| Fault | FX surface after the fault | Routing result |
+| --- | --- | --- |
+| RGBA8 motion instead of RG16F, clear executed | All 2,073,600 pixels retained −4 in every channel. NGX returned 1 and DXMT logged invalid format 70. | Per-pixel fallback matched stock. |
+| Evaluation omitted after clear | Entire surface retained −4. | Stock selected. |
+| Invalid motion with no clear | Previous valid FP16 output survived byte for byte. NGX returned 1. | An unsafe validity-only route reproduced stale RGB. The explicit rejection gate selected stock. |
+| Deferred clear list finished but never executed, evaluation omitted | Previous valid output survived byte for byte. | Missing execution selected stock. |
+
+Both paths showed the same failure modes. The private path logged a rejection through its void submit interface. The [dispatch source](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/nvngx/nvngx.cpp#L146-L151) explains why NGX can report success after a void context call returns early. The invalid format test used a real evaluation. The missed-list test deliberately withheld execution. The explicit gate knew the fault from the test schedule.
+
+On the synthetic control, all four protected cases matched an independent stock-only GPU composite byte for byte at both sizes on both backends. The unsafe stock route differed at 2,036,800 pixels at 1128×640 and 2,036,799 at 1608×904. The same test with the 1608×904 game inputs differed at 1,868,294 pixels and the 1128×640 test differed at 2,035,527 pixels. On the game replay, the protected composites matched one another, native RGB outside the HUD and native alpha everywhere. The native source remained byte-identical. Reset on the next evaluation reproduced the same reset output after each fault. This was an explicit recovery instruction. A silent rejection still needs a way to invalidate history.
+
+The proof covers the diagnostic target. A previous frame can pass the sentinel check if the clear itself was missed. Keep the original game binding unless the current execution owns the inputs, a fresh destination and the clear. Treat a missing or duplicated list as a reason to run the original draw. Verify the claim at the actual SDR consumer with distinct frame identifiers, including a skipped clear and a skipped composite. Test partial writes and a successful return with no write before enabling replacement.
+
+## Migration boundary
+
+The next change should be a small stock NGX adapter confined to shadow mode. Use the existing discovery and capture code. Validate the resource descriptions, subresources, device, list ordering and epoch before dispatch. Reuse stock allocation, scaler creation, caching, synchronization and presentation. Use one compatible stream per context, reset on gaps or cuts and refuse ambiguous ownership.
+
+If the live tests pass, temporal reconstruction can drop the private Submit.dll trampoline, custom temporal extension caller and packet ABI, private geometry whitelist, custom WineMetal host scaler, fence management and private DLL deployment for this feature. The isolated private build remains the comparison path. Independent frame generation has a separate integration boundary.
+
+Keep the game-specific shader signatures, resource tracking, snapshots until lifetime is proven, color transfer, depth conversion, motion unpacking, sky reprojection, jitter recovery, reset policy and execution-time output selection. Keep the native TAA passes. RT0 supplies native RGB and alpha. RT1/2 feed subsequent native history. SDR t85 supplies UI and t86 supplies the scene. The 70% full-size replacement needs particular scrutiny because the game reads a smaller RT0. Prove that a rejected execution reaches the native binding exactly once. Use GPU-side validation and asynchronous diagnostics. The blocking maps in this experiment belong only in the capture and replay tools.
+
+**Performance.** No comparable GPU timings were collected. The capture stalls for readback and the replays include upload, staging and file writes. The prior [private 70% comparison](../releases/v0.2.0-alpha.7.md) measured 39.58 vs 43.51 displayed FPS with native reconstruction retained. The next performance test should hold density, scene and runtime fixed, measure the native control, shadow and validated route, then remove one proven redundant copy at a time. Use matched display callbacks and GPU stage intervals. Retain the native passes until downstream history and fallback are understood.
+
+**D3DMetal.** The isolated game library contained Odyssey alone. A search of the lab for DLSS feature DLLs and the Streamline interposer found no supported title fixture. The [4.0b4 bare-bottle test](2026-12-27-metalfx-architecture.md) reported both features unavailable and rejected creation of feature 1. This leaves a licensed, provisioned title and a verified in-game feature request as prerequisites for a positive control. The binary markers offer no evidence of a working presentation path. FG3 scheduling work stayed paused.
+
+## Reproduction
+
+The private replay directory is `temporal-20261227.3Of7CveS` under the isolated Odyssey lab. It holds the diagnostic observer, two game-free replay bottles, manifests, inputs, outputs and logs. These commands audit the retained data. To repeat the GPU runs, use a fresh copy of the replay workspace with empty result directories and the pinned runtimes. The scripts reject existing logs. Use the lab's Python with NumPy and Pillow. Keep private code, binaries, game files, screenshots and raw data in the lab.
+
+```bash
+cd temporal-20261227.3Of7CveS
+python3 verify.py synthetic1128 synthetic1608 control1128 control1608 distinct1128 distinct1608 real1608 real1128
+python3 audit.py synthetic1128 synthetic1608 real1608 real1128
+python3 check_controls.py control1128 control1608
+python3 distinct.py
+python3 metrics.py real1608 real1128
+python3 summary.py real1608 real1128
+```
+
+For a fresh replay, retain `data/`, the manifests, the two replay bottles and the compiled hosts in the new workspace. Run the following before the audits. Stage `separate.exe` in both replay bottles for the separate-output control. The first runner uses a shared output, the second uses separate output textures for the two streams.
+
+```bash
+python3 stage.py synthetic1128.txt synthetic1608.txt control1128.txt control1608.txt real1608.txt real1128.txt distinct1128.txt distinct1608.txt
+python3 series.py synthetic1128 synthetic1608 control1128 control1608 real1608 real1128
+python3 separate.py distinct1128 distinct1608
+```
+
+Each manifest row contains output name, input key, operation, reset, jitter X/Y, scale X/Y and stream index. A real manifest contains 24 original frames, nine eight-frame perturbations and five three-frame fault sequences. The synthetic and control manifests have 101 and 53 rows. The separate-output control has 30 rows. The private command uses `MS_BACKEND=metalfx` with the archived loader and a native D3D11 override. The initial builtin-only launch failed to resolve the private D3D11 DLL. The stock command uses builtin DXMT and `DXMT_ENABLE_NVEXT=1`. Verify loaded modules and the [pinned NGX ABI](2026-12-27-metalfx-architecture.md) before comparing.
+
+For independent capture, use the same normalized formats, dimensions and parameters above. Save tightly packed planes with one row per input row and record float jitter, epoch and reset. Reject gaps and compare the entire output to the previous buffer and the cleared value. For the translation control use linear red `(sin(0.49x) + sin(0.31y) + sin(0.7(x+y)) + 3)/6`, green `0.1 + 0.7R`, blue `1 − R` and alpha one. Evaluate the field in translated coordinates at integer input indices. For the reference use `(outputIndex + 0.5) × inputExtent / outputExtent − 0.5` before translation. Check the same field with the four motion scales in the table. The first 70% capture failed at SRV creation with HRESULT 80070057 because the diagnostic removed provider initialization but still prepared the visible route. Removing that setup allowed a capture-only retry.
+
+## Recovery checkpoint · 27 December 2026
+
+The interrupted session left the report in the transcript and a pending roadmap edit. The repeatable observer had compiled, but the game ran the corrected single-burst build. The last capture log ended at 6000. The directory held 24 metadata files, 120 planes and one arm marker. Each packet had the expected row count, jitter, contiguous epoch and reset only at the start. The earlier capture is in `high/tiles`. The failed 70% launch left no packets in `failed70/tiles`.
+
+The isolated game had exited. The capture clone still had the private graphics DLLs, proxy, bridge, observer and 70% INI. I moved the diagnostics, original settings from the run and capture files into `recovery-20261227/` in the same workspace. The normalized planes were hard-linked to replay inputs, so moving the capture directory before checking the bottle was necessary. The isolated path guards and four rollback hashes passed for the restored clone. The original isolated prefix also matched. The replay bottles retain their respective runtimes.
+
+The fresh audit compared both staged input sets to the saved captures, including the resized native plane. It checked the output files and logs for 111 real, 101 synthetic, 53 control and 30 separate-output cases per size per backend. The reference repetitions, reset cuts and post-fault recovery surfaces matched byte for byte within each backend. The diagnostic gate deliberately knew which operations were missing. The next test needs to derive that decision from executed work.
+
+See the [validation plan](../superpowers/plans/2026-12-27-stock-dxmt.md) for the next checks.
