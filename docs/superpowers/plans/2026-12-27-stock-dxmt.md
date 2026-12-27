@@ -25,7 +25,7 @@ Use the existing isolated lab. Pause FG3 scheduler development. Keep visible rou
 ## Tasks
 
 - [x] Verify both 24-packet sets and replay manifests. Compare fresh audit output with saved logs and verify the four stock hashes. Commit the recovery report.
-- [ ] In the lab, compare per-pixel errors against local color gradients, depth edges and motion. Check the peak against the same location in adjacent frames. Identify missing motion coverage before any game launch.
+- [x] In the lab, compare per-pixel errors against local color gradients, depth edges and motion. Check the peak against the same location in adjacent frames. Identify missing motion coverage before any game launch.
 - [ ] Trace the pinned NGX dispatch and cache key. Use separate devices for A and B in a new replay executable. Compare five uninterrupted and alternating A frames byte for byte. Test a same-context handoff with and without reset. Commit evidence before proceeding.
 - [ ] Test current-frame ownership with a separate diagnostic target. Compare full RGBA against native plus HUD for invalid, skipped, missing, duplicate and partial submissions. Require exact recovery on reset. At the real SDR consumer, record t85, t86, RT1/2, draw count and history continuity. Keep the original draw on every failure.
 - [ ] Only after the correctness gates pass, compare matched native, stock and private paths. Record copies and conversions individually and use three alternating 30-second pairs. Commit the decision and update the handoff.

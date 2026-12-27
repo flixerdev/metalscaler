@@ -130,3 +130,19 @@ The isolated game had exited. The capture clone still had the private graphics D
 The fresh audit compared both staged input sets to the saved captures, including the resized native plane. It checked the output files and logs for 111 real, 101 synthetic, 53 control and 30 separate-output cases per size per backend. The reference repetitions, reset cuts and post-fault recovery surfaces matched byte for byte within each backend. The diagnostic gate deliberately knew which operations were missing. The next test needs to derive that decision from executed work.
 
 See the [validation plan](../superpowers/plans/2026-12-27-stock-dxmt.md) for the next checks.
+
+## Localized differences · 27 December 2026
+
+At 1608×904, 2,397 output pixel instances across 24 frames differed by more than 0.1 in at least one linear RGB channel. The largest difference was red at output (171, 354), epoch 5430. Stock returned 0.17749 and private 0.66455. The corresponding input (143, 296) sits on the bright rim of a stone structure. Reversed depth stepped from 0.00177 to 0.00608 across adjacent rows. Motion there was below 0.001 pixels on both axes. The same coordinate differed by 0.433–0.487 across five consecutive frames.
+
+For each output pixel, map its center to the containing input texel. Mark both sides of any horizontal or vertical neighbor difference above the threshold and expand by one input texel along each axis. The table compares mask coverage with the fraction of the 2,397 outliers inside it.
+
+| Input edge | Threshold | Coverage | Outliers inside |
+| --- | ---: | ---: | ---: |
+| Encoded RGB, any channel | 0.10 | 31.81% | 99.12% |
+| Reversed depth | 0.001 | 8.30% | 52.69% |
+| Motion, either axis | 0.05 px | 2.65% | 0% |
+
+In a 40×32 output crop starting at (150, 338), eight-frame stock/private MAE fell from 0.00730 to 0.00196 with reset every frame and 0.00164 with zero jitter. Flipping either motion axis, doubling or zeroing motion, or inverting depth each gave 0.00732–0.00738. History and sample position affect the disagreement. Zero jitter and repeated reset both worsened the full-frame comparison with native, so retain recorded jitter. The descriptor and runtime differences still prevent attributing the edge to a specific implementation choice.
+
+A 13×13 luminance patch search over ±8 input pixels between epochs 5409 and 5432 found a median displacement of (0, 0). Of 214 textured patches sampled on a 48-pixel grid, 129 matched at zero displacement and 12 moved more than one pixel on either axis. The 95th percentile of motion magnitude stayed below 0.043 pixels in every frame. This is a stationary-camera reference with scene animation. The loading sequence had no channel differences over 0.1. Its peak was on reset at (1077, 633), with motion (225.5, 128) at the mapped input. Neither sequence provides a reliable signed pan, tracked moving foreground or gameplay cut. A new capture needs those specific cases.

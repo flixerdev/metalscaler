@@ -1,6 +1,6 @@
 # MetalScaler research handoff · 27 December 2026
 
-**Next session** — Start with the [recovered Odyssey replay](research/2026-12-27-stock-dxmt-temporal.md) and [validation plan](superpowers/plans/2026-12-27-stock-dxmt.md). The 1128×640 burst was loading and the 1608×904 burst was behind the pause menu. Inspect the localized differences, test separate device ownership and prove fallback at the SDR draw. Both isolated game prefixes passed the stock rollback checks. Keep visible routing disabled.
+**Next session** — Start with the [recovered Odyssey replay](research/2026-12-27-stock-dxmt-temporal.md) and [validation plan](superpowers/plans/2026-12-27-stock-dxmt.md). The 1128×640 burst was loading and the 1608×904 burst was behind the pause menu. The 1608×904 peak recurred at a bright depth edge. Use the stationary view as a control, capture signed pans and a moving foreground, test separate device ownership and prove fallback at the SDR draw. Both isolated game prefixes passed the stock rollback checks. Keep visible routing disabled.
 
 Pause FG3 scheduler work. Use native reconstruction for the independent FG control. Test the [Apple presentation model](https://github.com/apple/game-porting-toolkit/tree/main/game-porting-skills/skills/using-metalfx-frame-interpolation) with one owner of both drawables against the [December 27 reference](testing/fg3-phase-2026-12-27.md). Keep the 1 ms reserve as a comparison point. Require complete surface joins and the [P0 gates](roadmap.md) before live deployment.
 
