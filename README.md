@@ -401,6 +401,17 @@ For timing reports, warm the shader cache first. Alternate baseline and candidat
 
 See the [validation plan](docs/validation-plan.md) and [contribution guide](CONTRIBUTING.md). Link to upstream code and identify the origin and license of any proposed shader or model. Keep proprietary binaries and game assets out of submissions.
 
+## Star History
+
+[![GitHub stars](https://img.shields.io/github/stars/flixerdev/metalscaler?style=flat-square)](https://github.com/flixerdev/metalscaler/stargazers)
+
+<a href="https://www.star-history.com/#flixerdev/metalscaler&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=flixerdev/metalscaler&amp;type=Date&amp;theme=dark">
+    <img alt="GitHub star history for metalscaler" src="https://api.star-history.com/svg?repos=flixerdev/metalscaler&amp;type=Date">
+  </picture>
+</a>
+
 ## Build the research library
 
 Use CMake 3.24 or newer and a C++20 compiler.
