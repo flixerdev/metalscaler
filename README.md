@@ -7,27 +7,27 @@
 
 MetalScaler explores temporal image reconstruction for Direct3D 11 games running on macOS through Wine and CrossOver. It investigates how existing TAA passes can supply color, depth, motion and projection jitter to native reconstruction backends, including MetalFX Temporal and native FSR through an experimental DXMT bridge.
 
-**Current focus:** Apple-native MetalFX Temporal reconstruction, followed by efficient 2× frame generation in Assassin’s Creed Odyssey. See the [development direction](#development-direction--december-27-2026) and [latest gameplay measurements](#latest-development--december-26-2026).
+**Current focus:** Apple-native MetalFX Temporal reconstruction, followed by efficient 2× frame generation in Assassin’s Creed Odyssey. See the [live shadow results](docs/research/2026-12-28-live-metalfx.md) and [FG1 presentation comparison](docs/testing/fg1-single-owner.md).
 
 [Latest research pre-release — v0.2.0-alpha.7](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.7)
 
 [Where to contribute](#where-to-contribute) · [Backend research](#backend-and-api-research) · [Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
 
-## Development direction — December 27, 2026
+## Development direction — December 28, 2026
 
 The goal is to make native Apple graphics reconstruction practical for Windows games on macOS, starting with Direct3D 11 through DXMT. We want a measurable improvement in the gaming experience, not simply a higher reported frame counter.
 
 | Priority | Development effort | Objective |
 | --- | ---: | --- |
-| MetalFX Temporal | 60% | Reliable native reconstruction with lower overhead and validated motion, depth, history and HUD handling. |
-| 2× frame generation (FG1) | 30% | Optimize the existing single-midpoint approach, real-frame latency, pacing and GPU cost. |
-| Combined mode | 10% | Integrate both paths only after their independent correctness and performance gates pass. |
+| MetalFX Temporal | 70% | Validate live reconstruction, native fallback, history and HUD handling. |
+| 2× frame generation (FG1) | 20% | Improve single-midpoint pacing and real-frame delay independently. |
+| Profiling | 10% | Measure GPU work, synchronization and displayed pacing after correctness checks. |
 
 These are approximate effort allocations, not completion percentages or release promises. Native FSR4 remains an alternative research backend; active FSR4 optimization and FG3 development are paused.
 
 ### Why MetalFX first?
 
-DXMT already exposes a stock NGX-to-MetalFX temporal route. The December 27 investigation exercised this route with captured Odyssey inputs, including history, motion, jitter and protected fallback tests. Rather than duplicate functionality unnecessarily, we will evaluate the existing bridge first and retain the private implementation as a reference. Two consecutive stock launches reached Discovery Tour. The proxy and capture observer also reached gameplay, with 23 byte-identical native history pairs. Live SDR output and MetalFX shadow validation remain open. See the [launch and capture results](docs/research/2026-12-27-stock-dxmt-temporal.md#delayed-launch-and-observer-controls--27-december-2026).
+Stock DXMT’s NGX bridge reconstructed 12 consecutive frames inside Odyssey’s Discovery Tour process. A separate replay matched all 12 MetalFX outputs and SDR composites after correcting jitter precision. The live shadow preserved native alpha and fully opaque HUD pixels. The [December 28 report](docs/research/2026-12-28-live-metalfx.md) covers the execution checks and remaining presentation work.
 
 ### What success looks like
 

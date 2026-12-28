@@ -1,8 +1,8 @@
-# MetalScaler research handoff · 27 December 2026
+# MetalScaler research handoff · 28 December 2026
 
-**Next session** — Use the [delayed launch and observer controls](research/2026-12-27-stock-dxmt-temporal.md#delayed-launch-and-observer-controls--27-december-2026) and [validation plan](superpowers/plans/2026-12-27-stock-dxmt.md). Two consecutive stock launches, the proxy alone and the known observer reached Attika. Handle the Ubisoft overlay prompt promptly by keeping the overlay disabled. The observer captured 24 frames with 23 exact native history pairs. Test the capture-only diagnostic next. Verify actual SDR format and identity, post-draw RT1/2 and same-context execution before NGX evaluation. Keep the original draw and visible replacement disabled. All six runs passed rollback.
+**Next session** — Start from the [live MetalFX shadow](research/2026-12-28-live-metalfx.md). All 12 shadow outputs matched replay with corrected jitter precision. The guarded trial issued zero writes because the SDR resource failed the back-buffer check. Log DXGI retrieval, descriptor and identity outcomes separately and find the final writer. Test partial HUD coverage, cuts and rejected evaluations before profiling. Use the [delayed launch controls](research/2026-12-27-stock-dxmt-temporal.md#delayed-launch-and-observer-controls--27-december-2026) and keep the Ubisoft overlay disabled.
 
-Pause FG3 scheduler work. Use native reconstruction for the independent FG control. Test the [Apple presentation model](https://github.com/apple/game-porting-toolkit/tree/main/game-porting-skills/skills/using-metalfx-frame-interpolation) with one owner of both drawables against the [December 27 reference](testing/fg3-phase-2026-12-27.md). Keep the 1 ms reserve as a comparison point. Require complete surface joins and the [P0 gates](roadmap.md) before live deployment.
+Keep FG3 and FSR4 paused. The [FG1 single-owner test](testing/fg1-single-owner.md) matched 471 swaps. Delaying acquisition yielded 116/118 midpoints against 115/118 for early acquisition. Spacing remained outside the target. Keep the 1 ms reference and test request lead under pressure before changing the game host.
 
 ## FG3 live evidence
 

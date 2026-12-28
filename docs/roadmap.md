@@ -6,13 +6,13 @@
 
 **Scope** — These are proposed tasks for the private D3D11/DXMT lab. Paths below are relative to the lab source or the corresponding DXMT checkout. The public repository contains the app, research scaffold and documentation. See the [handoff](handoff.md), [MFG-Unlocker source review](research/mfg-unlocker.md) and [validation plan](validation-plan.md).
 
-## Current priorities — December 27, 2026
+## Current priorities — December 28, 2026
 
 Approximate engineering effort for the next phase:
 
-1. **60% — MetalFX Temporal.** Complete stock DXMT shadow validation, resolve the startup stall, verify live motion/depth/history and SDR/HUD fallback, then reduce GPU overhead. Prefer the existing Apple-native route where it meets the requirements.
-2. **30% — FG1 (2×).** Recover the known working single-midpoint reference and optimize its independent presentation path, GPU overhead, pacing and latency. Treat the later zero-midpoint candidate as a regression to investigate, not a validated improvement.
-3. **10% — Combined integration.** Proceed only after independent correctness and performance gates pass.
+1. **70% — MetalFX Temporal.** Validate the live stock DXMT shadow, then guard visible scene replacement against stale results. Preserve native history, HUD and current-frame fallback. The capture-only gate matched both history surfaces across 11 transitions in Attika.
+2. **20% — FG1 (2×).** Keep the single-midpoint reference. The [single-owner comparison](testing/fg1-single-owner.md) reached 116/118 delayed midpoints. Test request lead and spacing under drawable pressure.
+3. **10% — Profiling.** Measure GPU work, texture copies, waits and displayed pacing after visible reconstruction passes correctness checks. Defer combined integration until both independent paths pass.
 
 FG3 scheduler development and active FSR4 optimization are deferred. Preserve their existing research and rollback points. The detailed tasks below remain the technical acceptance criteria; they are not an instruction to execute in numerical order. Prioritize stock temporal replay and live fallback/motion checks before FG optimization, and leave broader engine support until the primary path is reliable.
 
@@ -39,7 +39,9 @@ The [December 27 architecture investigation](research/2026-12-27-metalfx-archite
 - [x] Replay the captured t85 HUD and t86 scene through the SDR shader on stock DXMT. Verify seven protected faults and reset recovery.
 - [x] Verify the offscreen shadow routine against captured inputs and native replay output in the game-free host.
 - [x] Reproduce stock Discovery Tour gameplay twice, then run the proxy alone and the known observer. Verify 24 consecutive captures and 23 native history pairs. [Startup evidence](research/2026-12-27-stock-dxmt-temporal.md#delayed-launch-and-observer-controls--27-december-2026)
-- [ ] Confirm the actual SDR target and post-draw history, then repeat the fault tests at the live SDR draw. Require current stock RGB, preserved alpha and UI, no stale pixels and reset on recovery. Retain the native passes until every history consumer and fallback is accounted for.
+- [x] Confirm the actual SDR target, post-draw history and [same-process stock NGX shadow](research/2026-12-28-live-metalfx.md) in Attika.
+- [ ] Resolve the failed back-buffer identity check. The guarded trial issued zero writes in 12 presents. Verify the last writer and the current native image before replacement.
+- [ ] Repeat fault tests at the live SDR draw. Require current stock RGB, preserved alpha and UI, no stale pixels and reset on recovery. Retain native passes until every history consumer and fallback is accounted for.
 - [ ] Attribute GPU cost by pass. Remove only a proven redundant copy or conversion per comparison. Use the same native density for the control. Require a measured benefit before promoting the route.
 
 Use the [validation plan](superpowers/plans/2026-12-27-stock-dxmt.md) for the next checks. The FG work below is independent of temporal replacement. D3DMetal 4.0b4 reported both features disabled in the bare probe. Require a positive control in a supported title before considering a D3DMetal adapter.
