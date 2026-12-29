@@ -2,7 +2,7 @@
 
 **A matching back buffer can fail the old device check.** A game-free D3D11 control reproduced the failure on stock DXMT with ReShade 6.8. The texture returned by DXGI was the exact render target. Its device appeared through a proxy while the immediate context exposed the native device. Comparing the two devices directly rejected the buffer before the code checked any pixels.
 
-This explains a failure mode in the [December 28 trial](2026-12-28-live-metalfx.md). The precise cause in Odyssey remains open. The single follow-up launch reached the menu and entered Discovery Tour loading. The 300-second launch budget expired before a gameplay burst could be armed. The observer loaded, the restoration audit passed and the run produced **zero new gameplay packets**. No replacement was enabled. There is no visible MetalFX or performance result from this test.
+This explains a failure mode in the [December 28 trial](2026-12-28-live-metalfx.md). The [live follow-up](#live-follow-up--december-29) reproduced that rejection in Odyssey. The initial follow-up launch reached the menu and entered Discovery Tour loading. The 300-second launch budget expired before a gameplay burst could be armed. The observer loaded, the restoration audit passed and the run produced **zero new gameplay packets**. No replacement was enabled. There is no visible MetalFX or performance result from this test.
 
 ## Why the old log was ambiguous
 
@@ -31,11 +31,11 @@ The old gate rejected all five. The diagnostic issued zero replacement writes. A
 1. **Game draw.** The previous trace linked the native scene to pixel-shader slot 86 and HUD to slot 85. The SDR draw targeted a 1080p texture. Its capture occurred at deferred list close, so later commands in the same list also matter.
 2. **Submission.** The new journal records full-size tracked render-target draws, their shader and large bound inputs, clears, resource copies, region copies and resolves. It joins deferred lists at execution. It rejects stale, mixed-context and overflowed evidence. A binding indicates a possible input. The journal cannot exclude untracked UAV, update or external writes.
 3. **DXGI.** Read buffer zero afresh. Log HRESULT, descriptor fields, raw and COM texture identity, device comparisons, context, ordering and epoch separately. A verified device permits a diagnostic read of a distinct buffer. Read permission confers no write permission. Compare each row with the saved SDR image and record whether a comparison ran.
-4. **Later work.** [ReShade invokes the add-on](https://github.com/crosire/reshade/blob/v6.8.0/source/dxgi/dxgi_swapchain.cpp) before its effect runtime. In the reviewed [DXMT swapchain](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/d3d11/d3d11_swapchain.cpp), presentation can use the buffer or a spatially scaled derivative. The [Metal presenter](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/dxmt/dxmt_presenter.cpp) binds its selected source and a gamma lookup table, then draws a fullscreen triangle into a separate drawable with optional gamma correction. This is a source model. The installed binary’s exact branch and the last Odyssey writer have yet to be captured. A D3D11 readback cannot establish display delivery.
+4. **Later work.** [ReShade invokes the add-on](https://github.com/crosire/reshade/blob/v6.8.0/source/dxgi/dxgi_swapchain.cpp) before its effect runtime. In the reviewed [DXMT swapchain](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/d3d11/d3d11_swapchain.cpp), presentation can use the buffer or a spatially scaled derivative. The [Metal presenter](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/dxmt/dxmt_presenter.cpp) binds its selected source and a gamma lookup table, then draws a fullscreen triangle into a separate drawable with optional gamma correction. This is a source model. The installed binary’s exact branch is unverified. A D3D11 readback cannot establish display delivery.
 
 ## Routing decision
 
-Keep stock DXMT. In the next isolated burst require one swapchain, unchanged geometry, a complete same-context command history and 12 paired SDR and final images. Recheck both native history joins, all alpha bytes and opaque HUD coverage. Inspect partial transparency, actual sampling and brightness separately.
+Keep stock DXMT. For each isolated burst require one swapchain, unchanged geometry, a complete same-context command history and 12 paired SDR and final images. Recheck both native history joins, all alpha bytes and opaque HUD coverage. Inspect partial transparency, actual sampling and brightness separately.
 
 | Evidence | Next experiment |
 | --- | --- |
@@ -64,3 +64,37 @@ A subsequent isolated Discovery Tour run verified the D3D11 boundary. All 12 con
 All 12 distinct native images matched the SDR list-close snapshots byte for byte across 99,532,800 bytes. The thirteenth probe was a stop check without a captured image. All 12 shadow evaluations passed, both native history surfaces matched across 11 transitions, and alpha and 1,256 fully opaque HUD pixels per frame were preserved. No replacement writes occurred. Stock restoration passed.
 
 Every destination journal showed a clear, the four-vertex SDR composite and four later six-vertex draws sharing another pixel shader. No intervening copy or resolve was observed on that target. The last of those draws is the last observed writer candidate. Playback callbacks precede execution, and the snapshots cannot isolate individual draw contributions. Check those draws and effective bindings before testing scene selection at the original SDR consumer. Keep downstream draws intact. Visible replacement and display delivery remain unverified.
+
+## Which draw changed the image?
+
+A later isolated Discovery Tour capture on M4 ran the same 70% density, Low AA, SDR, Preview 27.0.0.41531, stock DXMT and ReShade 6.8 configuration. The observer sampled the effective D3D11 state and captured the target immediately before each of five draws. Each recording had a separate snapshot slot. The playback journal supplied the order. The independent list-close and pre-effects DXGI samples supplied the endpoints.
+
+| Stage | Observed in all 12 frames |
+| --- | --- |
+| Deferred SDR consumer | Reads the native 1344×756 resolve at t86 and 1080p HUD at t85. Changes all 2,073,600 RGB pixels relative to the cleared target. |
+| First immediate draw | Its input matches the SDR list-close snapshot exactly. |
+| Four immediate six-vertex draws | Same 1080p RTV, a different t85 and no t86. Zero RGBA differences across each of the 48 intervals through buffer zero. |
+
+The SDR composite was the last observed operation to change pixels in this sample. An identical write is indistinguishable from no coverage. Preserve all four later draws. The target had one mip, one slice and only the render-target bind flag, excluding a UAV view of that allocation. No later copy, resolve or clear appeared in the destination journal. This does not exclude other paths or prove drawable delivery.
+
+The [interval analyzer](../../tools/temporal/contribution.py) rejects missing or repeated recording slots and mismatched endpoints. Run its synthetic controls with Python and NumPy using `python3 -m unittest discover -s tools/temporal`. Validate the effective views, resource generation, context types and playback journal before using the analyzer. The readbacks are confined to bounded diagnostics.
+
+## Testing the original scene consumer
+
+The [pinned NGX implementation](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/nvngx/nvngx.cpp#L85-L148) returns success after a void [temporal call](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/d3d11/d3d11_context_impl.cpp#L5232-L5369) that can return early. [Immediate playback](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/d3d11/d3d11_context_imm.cpp#L523-L578) queues encoding. [Deferred playback](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/d3d11/d3d11_context_def.cpp#L397-L429) is unimplemented on that revision. The installed binaries were checked by hash and tested directly. Source equivalence to the pin remains unproven.
+
+A game-free consumer test used a deferred producer stamp, an immediate sentinel clear and temporal evaluation, a full-output GPU validation pass and an immutable expected generation on the deferred SDR consumer. The shader keeps native filtered alpha and selects reconstructed RGB only on a matching nonzero stamp, no invalid pixels and all 16,200 validation groups. It uses the original HUD sample and brightness calculation. The list clears the ticket after the draw.
+
+All 12 stock shader replays matched the saved references. Seven final frames selected different RGB. Five fault cases returned exact current native RGBA. These covered an older consumer list, skipped evaluation, withheld producer list, invalid motion format and second playback of the same list. First playback used reconstruction before the second returned native. The withheld producer case had 16,200 valid groups but no stamp. Invalid motion returned API success with an invalid output. Alpha and opaque HUD differences were zero. The first fixture also tested a missing clear with validation withheld. Both fixtures use controlled faults and resets. It cannot certify unobserved backend failures or sustained history continuity.
+
+## Visible consumer trial in Attika
+
+**MetalFX reached the game window in a bounded 12-frame trial.** The private observer used the original four-vertex SDR draw with a guarded pixel shader variant. The shader retained the filtered native scene alpha, HUD, sampler and brightness calculation and selected reconstructed RGB on a valid ticket. The observer restored the pixel shader and extra bindings and left native history and all downstream draws in place. Present performed no replacement writes.
+
+The resolve list recorded the stamp. The immediate context normalized inputs and evaluated before playback of the separate SDR list. Render-resolution motion was used. The observer checked the native swapchain, like-for-like device owners, proxy association, context, effective target, shader and scene bindings. It restricted the test to one stable 1920×1080 SDR stream. The post-draw checks compared an independent stock shader replay, the SDR list-close snapshot and DXGI buffer zero.
+
+- Nine frames changed between 1,711,381 and 1,792,199 pixels versus the stock reference. All three native controls matched every byte, including skipped evaluation and invalid motion despite NGX success. Each recovery requested a reset.
+- All 12 DXGI images matched the SDR output. Every alpha byte and all 1,256 opaque HUD pixels per frame matched the reference. Both native history planes matched at all 11 adjacent joins.
+- Two 1920×1080 window captures matched 99.90% of the reconstructed RGB channel values below the top 80 rows, excluding a ReShade banner. The corresponding stock references matched 34.62% and 39.72%. A subsequent fallback window capture matched 99.90% of stock channel values in the same region.
+
+The run used blocking post-draw evidence collection and a separate offscreen stock replay. It provides no performance or latency result. A stationary camera and moving pedestrians do not establish camera-cut behavior, transparent content quality, sustained stability or correctness across resize. The experimental add-on was removed and the isolated installation passed the stock and route audit.
