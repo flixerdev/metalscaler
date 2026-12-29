@@ -26,4 +26,14 @@ int main() {
     assert(!f.reset(97));
     f.breakStream();
     assert(f.reset(97));
+
+    // A pose mismatch and its delayed dependent receipt cause one reset.
+    f.submit(97);
+    f.submit(98);
+    assert(!f.confirm(97, 97, 4, 16200));
+    assert(f.reset(99));
+    f.submit(99);
+    assert(!f.confirm(98, 98, 2, 16200));
+    assert(f.confirm(99, 99, 0, 16200));
+    assert(!f.reset(100));
 }

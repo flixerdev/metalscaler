@@ -170,3 +170,37 @@ The game-free ReShade host deliberately retained two references to buffer zero u
 c++ -std=c++20 tools/temporal/test_swapchain_owner.cpp -o /tmp/metalscaler-owner-test
 /tmp/metalscaler-owner-test
 ```
+
+## Camera continuity and input lifetime experiments
+
+The private Odyssey probe already creates an NGX Super Resolution feature and evaluates it on the immediate context under stock DXMT. Its fixed stream owns the normalized inputs, reconstructed texture and feature until retirement. The candidate binds nine constant parameters once and resolves the evaluation entry point once. Only jitter X, jitter Y and reset vary per evaluation. The twelve replay composites were byte-identical with and without this change. This comparison measures output equivalence. There is no timing result for the binding change.
+
+### When history can continue
+
+The [CPU guard](../../tools/temporal/transition.hpp) requires ordered playback, two alternating color and mask history pairs, stable finite depth terms and the measured eight-phase jitter sequence. A broken join withholds production. The next valid pair requests a reset. All 23 archived motion joins passed with depth terms held constant because that capture omitted them. An earlier live test confirmed the initial hold and reset. The Tours menu appeared without breaking those signals.
+
+Camera pose gives another check. Across 184 archived adjacent pairs, projecting the preceding eye position through the next frame's previous matrix produced a maximum residual norm of 0.000635 in clip coordinates. The largest position step was 0.103 world units. These samples cover ordinary motion. They do not determine universal cut thresholds.
+
+The optional `MS_ODYSSEY_CAMERA` variant of [continuity.hlsl](../../tools/temporal/continuity.hlsl) reads the existing camera and previous projection snapshots as float4 buffers at t3 and t4. Expand the prior buffer, ticket, initialization and receipt together from 3 to 17 uints. The extra words hold the inverse view rows and two lens scales. Keep the 16,200-group check, use the same reset decision for the scaler and validator, and preserve the ticket before the draw retires it. The default variant still uses three words.
+
+The first thread checks the current basis, lens, finite projection inputs and positive depth divisor. On continuation it also checks the previous eye, axes and projection scale, position steps below one world unit, relative rotation below about 15 degrees and lens changes below 5%. These conservative limits can reject fast motion. A cut with a small pose change and internally consistent previous matrices can still pass. The check runs after evaluation, before composition. Error bit 2 selects native output. The predecessor check blocks dependent output until a reset.
+
+In a twelve-frame DXMT replay, synthetic translation, a mismatched previous matrix, rotation and a nonfinite camera on reset all produced exact native fallback. One dependent frame also fell back. The next scheduled resets recovered and the repeated consumer used native output. All alpha and opaque HUD comparisons passed. A second replay doubled the previous horizontal projection row, set the depth divisor to zero, halved the homogeneous row and put a NaN in the depth offset. Comparing normalized directions alone missed the row scaling. Multiplying each row by the stored inverse lens scale retained the magnitude check. The revised validator rejected all four cases, blocked the dependent frame and recovered on reset. It preserved all twelve final composites from the original test. These were controlled matrix substitutions over archived images. The live attempts stopped during startup before activation, so genuine camera cuts and automatic recovery remain open.
+
+### Reading inputs at the draw
+
+The [deferred normalization helper](../../tools/temporal/early_normalize.hpp) records the existing dispatch while the three validated pixel inputs are live. The caller must verify the view and resource identities, subresources, device and recording context, preserve the constant snapshots, and decline replacement on a mismatch. The same ordered producer and consumer checks still apply. The private candidate removes three texture copies and one separate normalization command list. It keeps the original SDR composition and the output sentinel.
+
+A synthetic 1128 × 640 fixture overwrote the source textures after recording the early dispatch. Removing the color, motion and depth snapshots in sequence produced zero differing output pixels at every step. Delaying each direct read until after overwrite changed all 721,920 pixels of the corresponding output. The three copies total 8,663,040 bytes of source data per eligible frame. Actual memory traffic, the cost of restoring compute bindings and the effect on game pacing remain unmeasured.
+
+### Display evidence
+
+The [display audit](../../tools/temporal/delivery.py) matched 471 swaps in an archived standalone direct-presentation control. The recovered game trace had 333 requests, 333 status-3 handlers and zero displayed-surface intervals. The audit rejected it. A game measurement still needs a verified mapping from the guarded composition decision to the presented drawable in the same stream generation. No displayed FPS or speedup follows from these experiments.
+
+Run the portable checks from the repository root with a C++20 compiler and Python with NumPy installed.
+
+```sh
+c++ -std=c++20 tools/temporal/test_transition.cpp -o /tmp/metalscaler-transition-test
+/tmp/metalscaler-transition-test
+python3 -m unittest discover -s tools/temporal
+```
