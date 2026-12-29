@@ -10,7 +10,7 @@
 
 Approximate engineering effort for the next phase:
 
-1. **70% — MetalFX Temporal.** Trace the last Odyssey writer and compare the final D3D11 pixels with the captured SDR image. The [game-free reproduction](research/2026-12-29-presentation-boundary.md) isolated a proxy device mismatch. Retain the native scene, history and HUD until the live evidence agrees.
+1. **70% — MetalFX Temporal.** Check the four draws observed after the SDR composite. The [game-free reproduction](research/2026-12-29-presentation-boundary.md) isolated a proxy device mismatch. Retain the native scene, history and HUD until the live evidence agrees.
 2. **20% — FG1 (2×).** Use the [archived request and swap analysis](testing/fg1-single-owner.md) to compare nominal and 2 ms earlier work starts at 144 Hz. Hold acquisition order, the single owner, presentation targets and the 1 ms reserve fixed.
 3. **10% — Profiling.** Measure GPU work, texture copies, waits and displayed pacing after visible reconstruction passes correctness checks. Defer combined integration until both independent paths pass.
 
@@ -41,7 +41,8 @@ The [December 27 architecture investigation](research/2026-12-27-metalfx-archite
 - [x] Reproduce stock Discovery Tour gameplay twice, then run the proxy alone and the known observer. Verify 24 consecutive captures and 23 native history pairs. [Startup evidence](research/2026-12-27-stock-dxmt-temporal.md#delayed-launch-and-observer-controls--27-december-2026)
 - [x] Confirm the actual SDR target, post-draw history and [same-process stock NGX shadow](research/2026-12-28-live-metalfx.md) in Attika.
 - [x] Reproduce the old rejection with a known matching texture. Distinguish direct rendering, intermediate copies, later changes on the same resource and deferred submission. Verify final bytes and release before resize.
-- [ ] Collect the missing live evidence. The December 29 run reached Discovery Tour loading but produced no packets. Compare native swapchain and context devices separately from resource owners. Require complete command order, unique final writer and paired native bytes across a consecutive burst.
+- [x] Reproduce the proxy mismatch live and match 12 consecutive SDR snapshots to DXGI buffer zero.
+- [ ] Establish the pixel contribution of the four later draws before testing scene selection.
 - [ ] Choose the earliest safe scene input that retains downstream composition. Test at the SDR consumer only if all readers and later writers are accounted for. Keep presentation read-only during discovery.
 - [ ] Repeat fault tests at the live SDR draw. Require current stock RGB, preserved alpha and UI, no stale pixels and reset on recovery. Retain native passes until every history consumer and fallback is accounted for.
 - [ ] Attribute GPU cost by pass. Remove only a proven redundant copy or conversion per comparison. Use the same native density for the control. Require a measured benefit before promoting the route.

@@ -31,7 +31,7 @@ Stock DXMT’s NGX bridge reconstructed 12 consecutive frames inside Odyssey’s
 
 ### What blocked the presentation test?
 
-A [game-free D3D11 test](docs/research/2026-12-29-presentation-boundary.md) reproduced a false rejection. The render target and back buffer were the same texture with identical pixels, but ReShade exposed a device proxy to one side of the check. Four additional controls separated copies, later writes and deferred execution. The isolated Odyssey follow-up timed out during Discovery Tour loading. Its final writer and visible MetalFX output remain unverified.
+The [live follow-up](docs/research/2026-12-29-presentation-boundary.md#live-follow-up--december-29) reproduced the proxy device rejection despite 12/12 identical SDR and DXGI images. Four later draws targeted the same buffer after each SDR composite. Replacement stayed disabled.
 
 The [FG1 trace review](docs/testing/fg1-single-owner.md) found two timing patterns behind uneven midpoints. The next standalone comparison holds drawable acquisition fixed and advances work by 2 ms without moving the presentation targets.
 
