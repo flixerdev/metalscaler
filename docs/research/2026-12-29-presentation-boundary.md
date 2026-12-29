@@ -1,0 +1,58 @@
+# Which texture reaches Present? · December 29, 2026
+
+**A matching back buffer can fail the old device check.** A game-free D3D11 control reproduced the failure on stock DXMT with ReShade 6.8. The texture returned by DXGI was the exact render target. Its device appeared through a proxy while the immediate context exposed the native device. Comparing the two devices directly rejected the buffer before the code checked any pixels.
+
+This explains a failure mode in the [December 28 trial](2026-12-28-live-metalfx.md). The precise cause in Odyssey remains open. The single follow-up launch reached the menu and entered Discovery Tour loading. The 300-second launch budget expired before a gameplay burst could be armed. The observer loaded, the restoration audit passed and the run produced **zero new gameplay packets**. No replacement was enabled. There is no visible MetalFX or performance result from this test.
+
+## Why the old log was ambiguous
+
+The original code requested buffer zero as a D3D11 texture. It discarded the pointer if the device differed from the capture device or the descriptor failed. It then tested the surviving pointer against the SDR target. All 12 entries had `same=0 equal=0 write=0`. The middle zero meant the comparison was skipped. The archive cannot distinguish retrieval failure, descriptor rejection, device rejection or an intermediate target.
+
+[ReShade’s resource hook](https://github.com/crosire/reshade/blob/v6.8.0/source/d3d11/d3d11_resource.cpp#L11-L26) can substitute a device proxy on GetDevice. The [device constructor](https://github.com/crosire/reshade/blob/v6.8.0/source/d3d11/d3d11_device.cpp) associates the proxy with the underlying device. Video support is an exception to substitution. The recorded Odyssey D3D11 device creation flags were zero. This makes substitution plausible. It does not reveal the missing per-frame values.
+
+## Controlled reproduction
+
+A small windowed host on Apple M4 used CrossOver Preview 27.0.0.41531, stock DXMT, the same ReShade proxy and a three-buffer flip-discard chain. It created a second render texture through the proxy. The game-free observer used the same DXGI probe, writer journal and row comparison as the new diagnostic. A first clear identified the synthetic SDR source. The host supplied the frame and context setup in place of game-specific pass recognition. After a warm-up present the host exercised the following cases.
+
+| Recorded operations | Same texture | Same RGBA bytes | Last observed buffer writer |
+| --- | --- | --- | --- |
+| Clear the back buffer red | Yes | Yes | Clear |
+| Clear a separate texture red and copy it to the buffer | No | Yes | Copy |
+| Repeat the copy and clear the buffer blue | No | No | Clear |
+| Clear the buffer red, snapshot it, then clear it blue | Yes | No | Second clear |
+| Record a clear and copy on a deferred context, then execute | No | Yes | Executed copy |
+
+All five GetBuffer calls succeeded. The descriptors matched 1920 × 1080 RGBA8 UNORM, one sample, one mip and one slice. The returned resource’s device and the native context’s device differed by both raw pointer and canonical IUnknown. **Switching that comparison to IUnknown alone would still fail.** The native swapchain device matched the context device. The back buffer, SDR source and known same-device reference agreed when all three devices were obtained through the texture API. Both device views reported the same nonzero ReShade association tag. The tag is diagnostic only.
+
+The old gate rejected all five. The diagnostic issued zero replacement writes. An independent check compared all 8,294,400 bytes per final image with the expected solid color and checked the ordered writers. Releasing the resources permitted ResizeBuffers to 1280 × 720. The controls isolate resource identity and ordering. They do not measure reconstruction, HUD quality or display timing.
+
+## Follow the resource through presentation
+
+1. **Game draw.** The previous trace linked the native scene to pixel-shader slot 86 and HUD to slot 85. The SDR draw targeted a 1080p texture. Its capture occurred at deferred list close, so later commands in the same list also matter.
+2. **Submission.** The new journal records full-size tracked render-target draws, their shader and large bound inputs, clears, resource copies, region copies and resolves. It joins deferred lists at execution. It rejects stale, mixed-context and overflowed evidence. A binding indicates a possible input. The journal cannot exclude untracked UAV, update or external writes.
+3. **DXGI.** Read buffer zero afresh. Log HRESULT, descriptor fields, raw and COM texture identity, device comparisons, context, ordering and epoch separately. A verified device permits a diagnostic read of a distinct buffer. Read permission confers no write permission. Compare each row with the saved SDR image and record whether a comparison ran.
+4. **Later work.** [ReShade invokes the add-on](https://github.com/crosire/reshade/blob/v6.8.0/source/dxgi/dxgi_swapchain.cpp) before its effect runtime. In the reviewed [DXMT swapchain](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/d3d11/d3d11_swapchain.cpp), presentation can use the buffer or a spatially scaled derivative. The [Metal presenter](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/dxmt/dxmt_presenter.cpp) binds its selected source and a gamma lookup table, then draws a fullscreen triangle into a separate drawable with optional gamma correction. This is a source model. The installed binary’s exact branch and the last Odyssey writer have yet to be captured. A D3D11 readback cannot establish display delivery.
+
+## Routing decision
+
+Keep stock DXMT. In the next isolated burst require one swapchain, unchanged geometry, a complete same-context command history and 12 paired SDR and final images. Recheck both native history joins, all alpha bytes and opaque HUD coverage. Inspect partial transparency, actual sampling and brightness separately.
+
+| Evidence | Next experiment |
+| --- | --- |
+| SDR target is the final texture, the composite is its last writer and the bytes match | Test a scene input selection at the original SDR consumer. Keep the native scene as the default and preserve the original HUD and output state. |
+| A later copy or conversion consumes SDR | Prove its input, subresources, format, ordering and any other readers. Retain the operation and test upstream selection only if the other consumers remain correct. |
+| A later draw composites more content | Preserve that draw. Identify its scene input and test there if the earlier input is shared. |
+| Missing writer, mismatched image, changed device or ambiguous history | Keep native. Extend coverage at the unexplained operation. |
+
+The first candidate avoids an extra full-frame write at Present and an independent HUD redraw. It requires a verified producer before playback, current-frame GPU validation, safe fallback and state restoration. A late successful evaluation cannot retroactively replace an earlier draw. Keep the native history producer through skipped, invalid, stale and camera-cut recovery tests. Reject stale generations on resize and release references before resize. Do not remove the native reconstruction until every history consumer has an owner.
+
+## Backend and cost comparison
+
+| Route | What the evidence supports | Engineering decision |
+| --- | --- | --- |
+| Stock DXMT D3D11 | [NGX](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/nvngx/nvngx.cpp) forwards supersampling to the supplied context. The [context](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/d3d11/d3d11_context_impl.cpp) caches compatible scalers and queues work after invalidating the current pass. Invalid textures or motion can return early despite NGX success. | Keep one history owner per compatible stream, reset on discontinuities and verify fresh output. Prefer render-resolution float motion to avoid the display-resolution motion reduction pass. No stock NGX FG path was demonstrated. |
+| Native MetalFX | [Apple’s toolkit](https://developer.apple.com/games/game-porting-toolkit/) and [temporal sample](https://developer.apple.com/documentation/metalfx/applying-temporal-antialiasing-and-upscaling-using-metalfx) assume access to engine inputs. The local MetalFX SDK header specifies texture usage requirements, private output storage and an optional fence for untracked resources. | Retain normalized color, matching jitter, current-to-previous motion in render pixels and reversed depth. Reuse resources by descriptor and in-flight lifetime. Keep producer, validation and consumer ordered on the GPU. Use blocking readbacks only for diagnostics. |
+| D3DMetal 4 NGX to MetalFX | [CrossOver documents title support](https://support.codeweavers.com/advanced-settings-in-crossover-mac-26?kb_language=en_US). The [installed 4.0b4 probes](2026-12-27-metalfx-architecture.md) reported both features unavailable to bare callers. | Require an isolated supported D3D11 title with known-good DLSS, verified module selection and changing output under matched on/off input. Confirm MetalFX execution independently. D3D12 success would only validate D3D12. No Odyssey migration. |
+| Postframe 2.2 | The [developer listing](https://apps.apple.com/ro/app/postframe-frame-generation/id6838287813?mt=12) describes external capture, prediction, Motion Search and a NotProton plugin. It does not document the plugin’s hook site, texture ownership or access to engine motion and depth. | Compare request lead, pacing, GPU cost and added delay. Treat direct render hooks and zero-copy delivery as unverified. Keep the native presentation owner. |
+
+The largest obvious diagnostic costs are staging reads, per-frame scratch allocation, extra full-frame conversion and duplicate compositing. Pool scratch resources first. Then test GPU selection without CPU mapping against the fault corpus. Remove a conversion only after matching the original sampler, color transfer and alpha. Measure each change separately. The [FG1 phase analysis](../testing/fg1-single-owner.md) remains independent.

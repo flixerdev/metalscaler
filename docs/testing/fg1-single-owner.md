@@ -25,3 +25,25 @@ Times are milliseconds over all 60 samples. Real delay starts before upload in b
 | 4 | 0.041 | 0.029 | 5.859 / 6.802 |
 
 Acquisition waits cover the full sequence. GPU times use the union of active interpolation intervals for samples 11–60. The largest real wait was 0.108 ms and the largest optional wait was 0.279 ms. This run had little drawable pressure. The delayed runs had slightly higher real-delay P95 than either early run. All generated requests reached Core Animation before their targets, yet swaps often arrived one or two ticks later. The next comparison should hold acquisition fixed and test the effect of request lead on spacing under controlled drawable pressure.
+
+## Request lead and display phase · December 29, 2026
+
+A second analysis joined the original 471 requests and 459 older reference requests to ordered swaps. The two delayed runs retained all 116 generated samples for the pooled spacing P95 of 6.959 ms. Three followed an immediate real frame with no scheduled target. Excluding only those three from the phase comparison left 113 pairs.
+
+For each scheduled midpoint, locate the first logged display-link timestamp after the requested target. Measure the time from the Core Animation client request to that timestamp in refresh periods. This is a phase reference. Core Animation’s actual admission deadline is unknown.
+
+| Archived 1 ms reserve | Generated swaps after that reference with under one period of lead | With at least one period |
+| --- | ---: | ---: |
+| Delayed acquisition | 16/16 | 5/97 |
+| Early acquisition | 30/30 | 1/82 |
+| Older early reference | 30/36 | 20/67 |
+
+Of the 113 delayed pairs, 75 had two refresh intervals on each side of the midpoint. Another 30 had three before and one after. In 18 of those 30, the generated swap trailed the reference by one tick. In the other 12 it hit the reference while both surrounding real swaps preceded their targets by 0.017–0.492 ms. Starting earlier might help the first group and leave the second unchanged.
+
+All 30 uneven three-plus-one pairs had zero earlier unswapped requests at optional acquisition. The maximum optional wait across the 113 was 0.028 ms. An outstanding request is only a pressure indicator. It cannot count retained drawables. The measured period was 6.958419 ms. Using the fixed 1/144 second clock would accumulate about 3.30 ms of phase error over 59 uninterrupted four-tick intervals. Skips can reset the origin. These observations do not justify a new admission threshold.
+
+### Prepared comparison
+
+The compiled standalone probe uses delayed acquisition throughout. Four 60-sample runs start work 0, 2, 2 and 0 ms early. The three-drawable layer, single owner, 1 ms reserve, nominal targets and real-frame fallback remain fixed. Measure achieved request lead, phase, spacing, real delay, skips, outstanding requests, GPU work and drain. Require complete request, swap and callback joins. Reject a change that only shifts pressure or adds real delay.
+
+The remote main display reported 60 Hz. The comparison requires the archived 144 Hz configuration, so the display settings stayed unchanged and no new timing run was made.

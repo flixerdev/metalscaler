@@ -13,7 +13,7 @@ MetalScaler explores temporal image reconstruction for Direct3D 11 games running
 
 [Where to contribute](#where-to-contribute) · [Backend research](#backend-and-api-research) · [Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
 
-## Development direction — December 28, 2026
+## Development direction — December 29, 2026
 
 The goal is to make native Apple graphics reconstruction practical for Windows games on macOS, starting with Direct3D 11 through DXMT. We want a measurable improvement in the gaming experience, not simply a higher reported frame counter.
 
@@ -28,6 +28,12 @@ These are approximate effort allocations, not completion percentages or release 
 ### Why MetalFX first?
 
 Stock DXMT’s NGX bridge reconstructed 12 consecutive frames inside Odyssey’s Discovery Tour process. A separate replay matched all 12 MetalFX outputs and SDR composites after correcting jitter precision. The live shadow preserved native alpha and fully opaque HUD pixels. The [December 28 report](docs/research/2026-12-28-live-metalfx.md) covers the execution checks and remaining presentation work.
+
+### What blocked the presentation test?
+
+A [game-free D3D11 test](docs/research/2026-12-29-presentation-boundary.md) reproduced a false rejection. The render target and back buffer were the same texture with identical pixels, but ReShade exposed a device proxy to one side of the check. Four additional controls separated copies, later writes and deferred execution. The isolated Odyssey follow-up timed out during Discovery Tour loading. Its final writer and visible MetalFX output remain unverified.
+
+The [FG1 trace review](docs/testing/fg1-single-owner.md) found two timing patterns behind uneven midpoints. The next standalone comparison holds drawable acquisition fixed and advances work by 2 ms without moving the presentation targets.
 
 ### What success looks like
 
@@ -63,7 +69,7 @@ Stock DXMT’s NGX bridge reconstructed 12 consecutive frames inside Odyssey’s
 
 The roadmap counts the original completed research milestones, not readiness for a stable release or completion of the revised development priorities. Odyssey validation is in progress, with experimental results below. The [roadmap workflow](.github/workflows/roadmap-progress.yml) updates the progress graphics.
 
-## Latest development — December 26, 2026
+## Earlier development — December 26, 2026
 
 ### Implemented in private prototypes
 

@@ -6,12 +6,12 @@
 
 **Scope** — These are proposed tasks for the private D3D11/DXMT lab. Paths below are relative to the lab source or the corresponding DXMT checkout. The public repository contains the app, research scaffold and documentation. See the [handoff](handoff.md), [MFG-Unlocker source review](research/mfg-unlocker.md) and [validation plan](validation-plan.md).
 
-## Current priorities — December 28, 2026
+## Current priorities — December 29, 2026
 
 Approximate engineering effort for the next phase:
 
-1. **70% — MetalFX Temporal.** Validate the live stock DXMT shadow, then guard visible scene replacement against stale results. Preserve native history, HUD and current-frame fallback. The capture-only gate matched both history surfaces across 11 transitions in Attika.
-2. **20% — FG1 (2×).** Keep the single-midpoint reference. The [single-owner comparison](testing/fg1-single-owner.md) reached 116/118 delayed midpoints. Test request lead and spacing under drawable pressure.
+1. **70% — MetalFX Temporal.** Trace the last Odyssey writer and compare the final D3D11 pixels with the captured SDR image. The [game-free reproduction](research/2026-12-29-presentation-boundary.md) isolated a proxy device mismatch. Retain the native scene, history and HUD until the live evidence agrees.
+2. **20% — FG1 (2×).** Use the [archived request and swap analysis](testing/fg1-single-owner.md) to compare nominal and 2 ms earlier work starts at 144 Hz. Hold acquisition order, the single owner, presentation targets and the 1 ms reserve fixed.
 3. **10% — Profiling.** Measure GPU work, texture copies, waits and displayed pacing after visible reconstruction passes correctness checks. Defer combined integration until both independent paths pass.
 
 FG3 scheduler development and active FSR4 optimization are deferred. Preserve their existing research and rollback points. The detailed tasks below remain the technical acceptance criteria; they are not an instruction to execute in numerical order. Prioritize stock temporal replay and live fallback/motion checks before FG optimization, and leave broader engine support until the primary path is reliable.
@@ -40,7 +40,9 @@ The [December 27 architecture investigation](research/2026-12-27-metalfx-archite
 - [x] Verify the offscreen shadow routine against captured inputs and native replay output in the game-free host.
 - [x] Reproduce stock Discovery Tour gameplay twice, then run the proxy alone and the known observer. Verify 24 consecutive captures and 23 native history pairs. [Startup evidence](research/2026-12-27-stock-dxmt-temporal.md#delayed-launch-and-observer-controls--27-december-2026)
 - [x] Confirm the actual SDR target, post-draw history and [same-process stock NGX shadow](research/2026-12-28-live-metalfx.md) in Attika.
-- [ ] Resolve the failed back-buffer identity check. The guarded trial issued zero writes in 12 presents. Verify the last writer and the current native image before replacement.
+- [x] Reproduce the old rejection with a known matching texture. Distinguish direct rendering, intermediate copies, later changes on the same resource and deferred submission. Verify final bytes and release before resize.
+- [ ] Collect the missing live evidence. The December 29 run reached Discovery Tour loading but produced no packets. Compare native swapchain and context devices separately from resource owners. Require complete command order, unique final writer and paired native bytes across a consecutive burst.
+- [ ] Choose the earliest safe scene input that retains downstream composition. Test at the SDR consumer only if all readers and later writers are accounted for. Keep presentation read-only during discovery.
 - [ ] Repeat fault tests at the live SDR draw. Require current stock RGB, preserved alpha and UI, no stale pixels and reset on recovery. Retain native passes until every history consumer and fallback is accounted for.
 - [ ] Attribute GPU cost by pass. Remove only a proven redundant copy or conversion per comparison. Use the same native density for the control. Require a measured benefit before promoting the route.
 
