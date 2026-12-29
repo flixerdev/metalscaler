@@ -98,3 +98,30 @@ The resolve list recorded the stamp. The immediate context normalized inputs and
 - Two 1920×1080 window captures matched 99.90% of the reconstructed RGB channel values below the top 80 rows, excluding a ReShade banner. The corresponding stock references matched 34.62% and 39.72%. A subsequent fallback window capture matched 99.90% of stock channel values in the same region.
 
 The run used blocking post-draw evidence collection and a separate offscreen stock replay. It provides no performance or latency result. A stationary camera and moving pedestrians do not establish camera-cut behavior, transparent content quality, sustained stability or correctness across resize. The experimental add-on was removed and the isolated installation passed the stock and route audit.
+
+## Sustained stationary trial and recovered GPU trace
+
+A subsequent fixed-size lab build dropped the full-frame diagnostic copies of the HUD, native scene, history and back buffer. It retained the three low-resolution input snapshots, input normalization, sentinel clear, complete GPU validation and one guarded composite. A ring of 16 small staging buffers reports producer validation at least two epochs later with DO_NOT_WAIT. The GPU decides selection for the current draw. The delayed CPU report cannot certify consumption or immediately repair scaler history after an unexpected rejection.
+
+The first run stopped after 13 declined SDR recordings. A forced interleaving reproduced the lost recording when a worker failed to acquire a mutex while holding the resource catalog. The [isolated locking example](../../tools/temporal/recording.hpp) releases the catalog before waiting for the recording mutex. After contention, look up the list again, check the epoch and shader and resolve fresh bindings. The CPU may wait for another recording thread. There is no GPU wait in that handoff.
+
+In the next Attika run, 61 periodic samples across approximately 140 seconds showed 299 recovered SDR and 131 recovered temporal lock conflicts. The final periodic sample recorded **7,104 produced, 7,101 accepted, three pending**, zero rejects, zero skips, one initial reset and no crossed epoch. The bounded stop followed. These are observer counters. The mouse trial left the camera stationary. The interrupted driver required separate isolated shutdown and restoration, which passed the stock audit.
+
+The interrupted Metal System Trace was recovered by importing a copy of the raw Apple trace with the same template. Neither 70% run exported any displayed-surface intervals. All presentation handlers reported status 3. **No displayed FPS or latency result is available.** The observer revisions differed by the recording fix. These are separate short runs in the same scene on the same 60 Hz configuration, with uncontrolled NPC activity and long request stalls.
+
+| 70% run | Trimmed request intervals | Request spacing P50 / P95 / P99 (ms) | GPU active per request, mean (ms) |
+| --- | ---: | --- | ---: |
+| Native reconstruction | 399 | 17.097 / 22.138 / 116.010 | 15.621 |
+| Guarded MetalFX | 322 | 20.181 / 24.710 / 55.788 | 18.341 |
+
+Mean GPU activity increased by 2.720 ms per request in these samples. This comparison cannot isolate integration overhead or establish a benefit over 100% density.
+
+The [scaler interval join](../../tools/temporal/scaler_intervals.py) matched all 323 distinct MetalFX parent frames after trimming five requests from each end. The previous timing check rejected 263 overlapping wait boundaries and one split middle encoder. Require ordered parent encoder IDs, unique child work and disjoint processing intervals. Exclude wait encoders and gaps between split segments. The sum of pre, middle and post processing was **2.155 / 2.403 / 2.647 ms** at P50 / P95 / P99. This is GPU activity within the scaler. It does not measure end-to-end impact.
+
+Run the portable controls from the repository root with Python, NumPy and a C++20 compiler.
+
+```sh
+python3 -m unittest discover -s tools/temporal
+c++ -std=c++20 -pthread tools/temporal/test_recording.cpp -o /tmp/metalscaler-recording-test
+/tmp/metalscaler-recording-test
+```
