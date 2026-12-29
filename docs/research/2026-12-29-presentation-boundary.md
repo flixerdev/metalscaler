@@ -125,3 +125,35 @@ python3 -m unittest discover -s tools/temporal
 c++ -std=c++20 -pthread tools/temporal/test_recording.cpp -o /tmp/metalscaler-recording-test
 /tmp/metalscaler-recording-test
 ```
+
+## Moving camera and diagnostic recovery
+
+A separate 24-frame Attika run captured movement across the plaza. This build collected blocking evidence after playback. It is suitable for checking image contents only.
+
+- Across 23 adjacent raw image pairs, [unit pixel motion minus the jitter change](../../tools/temporal/reprojection.py) had lower mean absolute error on every pair than reverse, zero, half or double motion, omitted jitter or opposite jitter. Median error was 3.544 versus 15.309 for zero motion on shared interior support, using the arithmetic mean of the three 8-bit color channels. Median per-pair displacement over positive depth was 78.30 input pixels. Readback delays exaggerate displacement per frame.
+- The original SDR draw selected reconstructed RGB on 22 frames. A skipped evaluation and an invalid motion format that returned NGX success each matched the native reference byte for byte. The two recoveries requested resets. Initial and separately forced resets also selected fresh output. No automatic camera-cut detection was tested.
+- All 24 final DXGI images matched the SDR output. Every alpha byte and 30,167 opaque HUD samples matched native. Both native history planes matched at all 23 joins. For 183,399 partially transparent HUD samples on accepted frames, an independent calculation using the clipped linear output, sRGB transfer and premultiplied HUD agreed to within one 8-bit step per RGB channel. This checks the blend at unit brightness. It cannot assess translucent geometry inside the scene.
+- Four 3840 × 2160 window captures were box-filtered to 1920 × 1080. Below the banner, three were closer to the reconstructed image than stock (mean absolute channel errors 0.70, 0.82 and 0.51 versus 1.46, 1.43 and 1.46). The fourth aligned with the invalid-motion fallback. The window samples do not measure display cadence.
+
+## Keeping invalid history off screen
+
+An asynchronous receipt can arrive after more evaluations have been queued. Without another check, a fresh output could still depend on a rejected predecessor. The [GPU validator](../../tools/temporal/continuity.hlsl) now checks the prior stamp, group count and error before accepting continued history. Preserve the three words in a reusable GPU buffer before the consumer retires its ticket. A failed predecessor sets bit 1. Bit 0 still denotes invalid output pixels. The consumer requires a current stamp, 16,200 completed groups and zero errors. Only the validation entry point paired with an actual scaler reset ignores the prior receipt.
+
+The [CPU tracker](../../tools/temporal/feedback.hpp) requests recovery when an asynchronous error reaches the CPU. A late failure from before the latest reset still counts, but cannot invalidate recovered history again. The fixed-size lab integration adds a 12-byte GPU copy per production and keeps the existing nonblocking staging ring. It adds no full-resolution copies or CPU waits.
+
+The game-free DXMT fixture withheld evaluation, withheld resolve-list playback and supplied an invalid motion format. After **each** fault, a successful evaluation without reset completed every group and was still routed to native. A reset restored selection. Old-list and repeated-consumer controls also matched native. The built-in compiler rejected the first version's `isfinite` expression. Both entry points compiled with an IEEE exponent check, and the fault fixture ran with that version.
+
+```sh
+c++ -std=c++20 tools/temporal/test_feedback.cpp -o /tmp/metalscaler-feedback-test
+/tmp/metalscaler-feedback-test
+```
+
+A separate numeric control wrote a single binary16 component after evaluation. Tests covered red at the bottom-right output pixel and alpha at an interior pixel. NaN, both infinities and the −4 sentinel each forced exact native fallback. The largest positive finite half and zero passed validation in both channels.
+
+### Nonblocking recovery in Attika
+
+With one deliberately invalid motion format at output 480, the GPU flagged the bad output and the next three dependent outputs. The first rejection reached the CPU after three more submissions. Output 484 requested a reset. The three older receipts arrived later without triggering a second recovery.
+
+Across 62 observer samples in about 132 seconds, the run reached its cap of **7,200 produced, 7,193 accepted, four rejected and three pending**. The counters showed no skipped recordings or crossed epochs, 318 recovered SDR lock conflicts and 134 recovered temporal lock conflicts. The only resets were startup and recovery. Four samples of game-process resident memory ranged from 962 to 1,047 MiB. They do not measure total GPU memory or establish long-term memory stability.
+
+Window samples showed different camera angles around an idle character. This run collected producer receipts, without per-frame image readbacks. The separate movement test above checks actual composition. Neither run establishes displayed FPS, latency, quality during long traversals, automatic camera cuts or resize recovery. The isolated game was stopped and stock files and routes passed the restoration audit. The test-only injection build is excluded from distribution.
