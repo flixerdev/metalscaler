@@ -157,3 +157,16 @@ With one deliberately invalid motion format at output 480, the GPU flagged the b
 Across 62 observer samples in about 132 seconds, the run reached its cap of **7,200 produced, 7,193 accepted, four rejected and three pending**. The counters showed no skipped recordings or crossed epochs, 318 recovered SDR lock conflicts and 134 recovered temporal lock conflicts. The only resets were startup and recovery. Four samples of game-process resident memory ranged from 962 to 1,047 MiB. They do not measure total GPU memory or establish long-term memory stability.
 
 Window samples showed different camera angles around an idle character. This run collected producer receipts, without per-frame image readbacks. The separate movement test above checks actual composition. Neither run establishes displayed FPS, latency, quality during long traversals, automatic camera cuts or resize recovery. The isolated game was stopped and stock files and routes passed the restoration audit. The test-only injection build is excluded from distribution.
+
+## Deferred playback and swapchain retirement
+
+A game-free DXMT fixture retained an unconsumed deferred draw across scaler and output recreation, then reused the same epoch number. Omitting the retirement clear in a negative control let the old list change 1,871,815 pixels versus native. With the production clear, replaying the old draw matched native exactly. The new draw still selected fresh output on both trials. Releasing the scaler alone cannot invalidate the resources held by an outstanding list.
+
+A separate [ownership guard](../../tools/temporal/swapchain_owner.hpp) stops new work on the owning ReShade swapchain's destruction or reset, including resize. Under the recording guard, retire the stream, invalidate its ticket before releasing the feature and drop pending references to the backbuffer. A different swapchain cannot stop this owner. After retirement, even a reused pointer stays ineligible.
+
+The game-free ReShade host deliberately retained two references to buffer zero until reset. It completed ten original presentations, resized the buffers to 1280 × 720, then restored 1920 × 1080. The callback retired once and the probe remained inactive for 12 presentations at each new size. This fixed-size candidate intentionally requires a new session to reactivate. The callback has yet to be verified during a real game transition. The display settings were unchanged.
+
+```sh
+c++ -std=c++20 tools/temporal/test_swapchain_owner.cpp -o /tmp/metalscaler-owner-test
+/tmp/metalscaler-owner-test
+```
