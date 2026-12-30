@@ -24,9 +24,15 @@ Review staged files and history being published for secrets and third-party cont
 
 The game hook belongs in MetalScaler so people can reuse it without maintaining a runtime fork. No new provider abstraction, frame generation, FSR expansion, denoising or HUD implementation.
 
+## Runtime acceptance decisions
+
+Use NGX for both sides of the comparison. Run the same 1128×640 to 1920×1080 sequence against the pinned upstream build and the experimental branch. Confirm loaded module hashes for each run. Keep the existing v0.81 result as prior evidence. If no patch qualifies, verify the upstream build and document the reason for omitting the patch comparison. A successful upstream run then satisfies the runtime gate.
+
+For synthetic fallback, inject an invalid input or stale receipt and verify that the consumer receives the original native pixels byte for byte. Check that the rejected output cannot replace them, history is invalidated and the next valid sequence recovers with a reset. A rejection counter alone is insufficient. Verify display delivery separately for live claims.
+
 ## Baseline checks and acceptance
 
-From a clean archive on macOS with CMake 4.5.1, Apple Swift 6.4.2, C++20 and Python with NumPy, run in a disposable directory at the repository root.
+From a clean archive on macOS with CMake 4.5.1, Apple Swift 6.4.2, C++20 and Python 3.12.16 with NumPy 2.3.5, run in a disposable directory at the repository root.
 
 ```sh
 set -eu
