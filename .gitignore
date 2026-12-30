@@ -11,3 +11,10 @@ DerivedData/
 # Editors
 .vscode/
 .idea/
+
+.venv/
+__pycache__/
+*.addon64
+*.dll
+*.exe
+*.log

@@ -1,6 +1,6 @@
 # Contributing
 
-MetalScaler is a research stub. It currently has no game injector, scaler, frame generator, or supported release. Contributions should help answer a concrete feasibility question or make the state of the project more reproducible.
+MetalScaler is an experimental temporal reconstruction project. Start with the [community guide](docs/community.md) and run `tools/verify.sh` before submitting a change. Contributions should help answer a concrete feasibility question or make the state of the project more reproducible.
 
 ## Useful contributions
 

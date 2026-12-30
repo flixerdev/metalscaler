@@ -424,16 +424,18 @@ See the [validation plan](docs/validation-plan.md) and [contribution guide](CONT
   </picture>
 </a>
 
-## Build the research library
+## Build and test
 
-Use CMake 3.24 or newer and a C++20 compiler.
+Use CMake 3.24+, a C++20 compiler and Python 3.12. On macOS, install Xcode for the Swift Manager tests.
 
 ```sh
-cmake -S . -B build
-cmake --build build
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements-test.txt
+tools/verify.sh
 ```
 
-The build produces the research scaffold `metalscaler_core` static library, not the private experimental upscaling implementation. The [public header](include/metalscaler/version.hpp) and [implementation](src/version.cpp) define its current scope.
+The static library implements frame validation and temporal history management. The offline checks cover the core, camera guards and trace analysis. See the [community guide](docs/community.md) for the experimental Odyssey hook, DXMT build, limitations and maintenance procedures.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [LGPL 2.1](LICENSE)
 
