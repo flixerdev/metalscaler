@@ -246,3 +246,26 @@ c++ -std=c++20 tools/temporal/test_camera_feedback.cpp -o /tmp/ms-camera-feedbac
 /tmp/ms-camera-feedback
 python3 -m unittest discover -s tools/temporal
 ```
+
+## December 30 upstream DXMT control
+
+The [upstream NGX implementation](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/nvngx/nvngx.cpp)
+uses the [D3D11 context extension](https://github.com/3Shain/dxmt/blob/f9bff574266e135291e00099de2268738b1f72ce/src/d3d11/d3d11_interfaces.hpp).
+The direct control queried ContextExt1 and checked the temporal scaler feature on
+the immediate context. The descriptor used 1128 × 640 inputs, reversed depth,
+low-resolution motion, unit motion scales and pre-exposure, no exposure texture,
+and the same jitter and reset sequence as NGX. The GPU validator checked the
+output after each void call.
+
+The unmodified [DXMT v0.81 release](https://github.com/3Shain/dxmt/releases/tag/v0.81)
+passed with both NGX and direct COM in separate processes. The release archive
+matched its published SHA-256. The loaded Windows DLLs matched the release files
+and the host process mapped the release winemetal library. Earlier mixed-runtime
+attempts were excluded because the loader replaced several modules.
+
+All 49 captured files matched byte for byte across upstream NGX, direct COM and
+the bundled DXMT NGX reference. The 12-frame fixture included five exact native
+fallbacks, camera and projection faults, and repeated consumer playback. This
+establishes stock compatibility for the tested fixture. It uses pre-normalized
+inputs and synthetic matrix changes. The private runtime lacked an NGX export
+table. No wrapper overhead or live gameplay performance was measured.
