@@ -42,3 +42,49 @@ def direct_intervals(requests, frames, displays, handlers):
             raise ValueError("Inconsistent presentation handlers")
         seen.add(drawable)
     return matches
+
+
+def diagnostic_windows(requests, frames, displays, handlers):
+    """Return half-open index ranges for local controls only, never a benchmark.
+
+    Require unique global command/frame/surface associations. Split at every
+    interval with an extra request or inconsistent handler evidence. Keep the
+    full-stream acceptance test independent of these diagnostic ranges.
+    """
+    lookup = {}
+    seen = set()
+    for i, (start, command, surface) in enumerate(requests):
+        numbers = frames.get(command, set())
+        if len(numbers) != 1 or command in seen or (i and start <= requests[i-1][0]):
+            raise ValueError("Ambiguous command stream")
+        key = (next(iter(numbers)), surface)
+        if key in lookup:
+            raise ValueError("Reused frame and surface pair")
+        lookup[key] = i
+        seen.add(command)
+    if len({h[1] for h in handlers}) != len(handlers):
+        raise ValueError("Duplicate handler")
+    if any(a[0] >= b[0] for a, b in zip(handlers, handlers[1:])):
+        raise ValueError("Unordered handlers")
+    windows = []
+    previous = -1
+    for i, (time, duration, frame, surface) in enumerate(displays):
+        index = lookup.get((frame, surface), -1)
+        if index <= previous or requests[index][0] >= time or duration <= 0:
+            raise ValueError("Missing or reordered display")
+        previous = index
+        if i and sum(displays[i-1][:2]) != time:
+            raise ValueError("Discontinuous display")
+        lower = displays[i-1][0] if i else 0
+        if requests[index][0] <= lower or (index and requests[index-1][0] > lower):
+            continue
+        if index+1 < len(requests) and requests[index+1][0] <= time:
+            continue
+        events = [h for h in handlers if time <= h[0] < time+duration]
+        if len(events) != 1 or events[0][2] != 2 or events[0][1] <= 0:
+            continue
+        if windows and windows[-1][1] == i:
+            windows[-1] = (windows[-1][0], i+1)
+        else:
+            windows.append((i, i+1))
+    return windows

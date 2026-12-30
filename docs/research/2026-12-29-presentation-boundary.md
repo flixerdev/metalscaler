@@ -269,3 +269,22 @@ fallbacks, camera and projection faults, and repeated consumer playback. This
 establishes stock compatibility for the tested fixture. It uses pre-normalized
 inputs and synthetic matrix changes. The private runtime lacked an NGX export
 table. No wrapper overhead or live gameplay performance was measured.
+
+## December 30 live camera recovery
+
+The isolated NGX snapshot build completed the eagle-view round trip in Discovery
+Tour. The final drained counters were 2,991 submissions, 2,954 accepted receipts,
+37 rejections, one skip and 11 resets. Ten camera mismatches invalidated 27
+dependent frames. Each sequence ended with a confirmed reset. Hard failures and
+crossed epochs stayed at zero. The operator reported a clean image during movement.
+Screenshots showed the changing HUD. The run captured no per-pixel fallback or
+alpha comparisons and no per-presentation GPU consumer choices.
+
+After disarming, three foreground samples and both module maps agreed. The direct
+display trace had 126 requests, 125 handlers and 123 intervals. All intervals
+matched unique GPU frame and application surface pairs. One extra interior request,
+one status-3 handler and inconsistent callback coverage at adjacent intervals
+prevent full-stream acceptance. Two requests followed the final swap. The diagnostic
+helper isolated three sections of 2, 57 and 61 strict matches. Retain the failed
+whole-trace result. These sections establish a local unarmed display control only.
+The planned stop and stock audit succeeded.
