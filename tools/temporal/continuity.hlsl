@@ -45,6 +45,11 @@ void checkCamera(bool reset) {
               all(lens > .001) && all(lens < 100) &&
               abs(dot(x.xyz,x.xyz)-1) < .002 && abs(dot(y.xyz,y.xyz)-1) < .002 &&
               abs(dot(x.xyz,y.xyz)) < .002 && all(abs(cross(x.xyz,y.xyz)-z.xyz) < .002);
+    // A malformed pose is a hard failure even when the predecessor was rejected.
+    if (!ok) {
+        InterlockedOr(rejected[0], 8);
+        return;
+    }
     if (!reset && !prior[0]) {
         float4 a = oldRow(3), b = oldRow(7), c = oldRow(11);
         float3 eye = float3(a.w,b.w,c.w);
@@ -90,7 +95,9 @@ void validate(uint3 id : SV_DispatchThreadID, uint index : SV_GroupIndex) {
         checkCamera(false);
 #endif
         uint stamp = rejected[2];
-        if (!stamp || !prior[2] || prior[2] + 1 != stamp || prior[0] || prior[1] != 16200)
+        if (!stamp || !prior[2] || prior[2] + 1 != stamp || prior[1] != 16200)
+            InterlockedOr(rejected[0], 8);
+        else if (prior[0])
             InterlockedOr(rejected[0], 2);
     }
 }

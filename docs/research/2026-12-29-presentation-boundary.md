@@ -204,3 +204,45 @@ c++ -std=c++20 tools/temporal/test_transition.cpp -o /tmp/metalscaler-transition
 /tmp/metalscaler-transition-test
 python3 -m unittest discover -s tools/temporal
 ```
+
+## December 30 camera recovery and display control
+
+The camera trial reached its scheduled shutdown. The shadow path stopped earlier on
+the thirteenth cumulative rejection. Four camera discontinuities and nine dependent
+frames had complete matching stamps. Three intervening resets were confirmed.
+An earlier launch process logged an access violation. The gameplay process continued
+logging graphics calls after the shadow stop. The available logs lack a gameplay exit code.
+
+For the optional camera variant, retire staging receipts in submission order with
+nonblocking maps. Retain the 16-slot overflow stop. A complete flag 4 on a
+non-reset submission starts a transition. A complete flag 2 belongs to it only
+when it follows a transition rejection at the preceding epoch. Keep the cumulative
+hard failure limit at 12 and stop on the thirteenth unresolved transition rejection.
+Only a confirmed reset clears that run. Flag 8 identifies malformed camera data
+or a broken predecessor stamp or group count. All nonzero flags still select native
+output. Retain the full group count and history invalidation checks.
+
+A deterministic replay of the archived receipt sequence reached the final reset
+request without stopping. Its successful completion was simulated. A separate
+12-frame DXMT matrix fixture matched all reference composites byte for byte,
+including five native fallbacks. Alpha and opaque HUD comparisons passed.
+
+The trace used the Wine process label. Match the attached PID and game module,
+then join each request command ID to its unique GPU frame and the application surface
+in the display label. The direct trace contained 207 requests, 206 status-2 handlers
+and 205 matched display intervals. Two requests followed the final swap. The final
+foreground check failed. This is a diagnostic control for the join. A valid timing
+sample still requires uninterrupted window evidence and a separate GPU composition
+decision per presentation.
+
+The early normalization fixture preserved the bound compute shader and matched
+the snapshot reference after releasing the input references before first playback.
+A second execution of the same list read the overwritten inputs. The ordering
+guard rejects duplicate producer submissions. Verify the complete path with moving
+HUD content before measuring the candidate.
+
+```sh
+c++ -std=c++20 tools/temporal/test_camera_feedback.cpp -o /tmp/ms-camera-feedback
+/tmp/ms-camera-feedback
+python3 -m unittest discover -s tools/temporal
+```

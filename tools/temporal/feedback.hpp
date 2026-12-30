@@ -32,4 +32,32 @@ struct Feedback {
         if (expected >= reset_epoch) breakStream();
         return false;
     }
+
+    // Camera receipts are retired in submission order. Only a complete,
+    // contiguous dependency on a rejected camera transition shares its budget.
+    unsigned hardFailures{}, transitionRun{};
+    std::uint64_t lastTransition{};
+
+    bool confirmCamera(std::uint64_t expected, unsigned stamp, unsigned error,
+                       unsigned groups, bool resumed) {
+        if (confirm(expected, stamp, error, groups)) {
+            if (resumed) transitionRun = 0;
+            lastTransition = 0;
+            return true;
+        }
+        const bool dependent = error == 2 && lastTransition && expected == lastTransition + 1;
+        if (expected && stamp == expected && groups == 16200 && !resumed &&
+            (error == 4 || dependent)) {
+            ++transitionRun;
+            lastTransition = expected;
+        } else {
+            ++hardFailures;
+            lastTransition = 0;
+        }
+        return false;
+    }
+
+    bool exhausted() const {
+        return hardFailures > 12 || transitionRun > 12;
+    }
 };
