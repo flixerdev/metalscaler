@@ -1,6 +1,27 @@
 --- a/hooks/odyssey/live-gate.inc
 +++ b/hooks/odyssey/live-gate.inc
-@@ -147,6 +147,22 @@
+@@ -20,6 +20,9 @@
+     ComPtr<ID3D11Buffer> status;
+     #define ngx(name) reinterpret_cast<decltype(&NVSDK_NGX_D3D11_##name)>(GetProcAddress(module,"NVSDK_NGX_D3D11_" #name))
+     void releaseFeature() {
++        // Terminal stop or swapchain retirement. Drop our references only.
++        // Submitted command lists own their resources until execution ends.
++        proof=Proof{};
+         if(owner && flagView) invalidateTicket(owner.Get());
+         if(feature) ngx(ReleaseFeature)(feature);
+         if(params) ngx(DestroyParameters)(params);
+@@ -116,7 +119,9 @@
+         auto *ctx=reinterpret_cast<ID3D11DeviceContext*>(commands->get_native());
+         if(ctx->GetType()!=D3D11_DEVICE_CONTEXT_DEFERRED){reason=2;return bool(0);}
+         ComPtr<ID3D11PixelShader> stock;
+-        ctx->PSGetShader(&stock,nullptr,nullptr);
++        UINT instancesBound=0;
++        ctx->PSGetShader(&stock,nullptr,&instancesBound);
++        if(instancesBound){failed=true;reason=13;return false;}
+         ComPtr<ID3D11RenderTargetView> rt;
+         ComPtr<ID3D11DepthStencilView> z;
+         ctx->OMGetRenderTargets(1,&rt,&z);
+@@ -147,6 +152,23 @@
          if(FAILED(device->CreateBuffer(&b,&init,&ticket))){reason=8;return bool(0);}
          ID3D11ShaderResourceView* extra[]={fxView.Get(),statusView.Get()};
          ID3D11ShaderResourceView* restore[]={oldFX.Get(),oldProof.Get()};
@@ -14,6 +35,7 @@
 +        bool single=targets[0]==rt.Get();
 +        for(unsigned i=0;i<8;i++)if(targets[i]){if(i)single=false;targets[i]->Release();}
 +        if(!single){reason=11;return false;}
++        if(!proof.prepare(ctx,epoch)){failed=true;reason=12;return false;}
 +        proof.pixels=proof.saved<12 && epoch-activation<=720;
 +        if(proof.pixels){
 +            ctx->OMSetRenderTargets(1,proof.nativeRT.GetAddressOf(),nullptr);
@@ -23,7 +45,7 @@
          ctx->PSSetShaderResources(87,2,extra);
          ctx->PSSetConstantBuffers(13,1,ticket.GetAddressOf());
          ctx->PSSetShader(consumer.Get(),nullptr,0);
-@@ -154,6 +170,7 @@
+@@ -154,6 +176,7 @@
          ctx->PSSetShader(stock.Get(),nullptr,0);
          ctx->PSSetConstantBuffers(13,1,old.GetAddressOf());
          ctx->PSSetShaderResources(87,2,restore);
@@ -33,10 +55,20 @@
          return true;
 --- a/hooks/odyssey/odyssey.cpp
 +++ b/hooks/odyssey/odyssey.cpp
-@@ -446,6 +446,18 @@
+@@ -19,6 +19,7 @@
+ #endif
+ #include <Windows.h>
+ #include <d3d11.h>
++#include <d3d11_1.h>
+ #ifdef __MINGW32__
+ static const unsigned char unused_reshade_uuid[16]{};
+ #undef __uuidof
+@@ -446,6 +447,20 @@
          std::lock_guard scoped(shadow.guard);
          try {
              if(!streamOwner.accepts(swap))return;
++            if(shadow.stopped)return;
++            if(shadow.failed)throw std::runtime_error("diagnostic failed");
 +            auto &proof=shadow.proof;
 +            if(proof.recorded){
 +                auto *chain=reinterpret_cast<IDXGISwapChain *>(swap->get_native());
@@ -52,6 +84,15 @@
              shadow.tick(ctx,epoch-1,order);
              if(shadow.armed && !streamOwner.bind(swap))return;
              tracing=shadow.armed && !shadow.stopped && !shadow.failed;
+@@ -455,7 +470,7 @@
+             }
+         }
+         catch (const std::exception &e) {
+-            tracing=false;shadow.stopped=true;
++            tracing=false;shadow.stopped=true;shadow.armed=false;
+             shadow.releaseFeature();
+             log("[MetalScaler TAA] shadow stopped");log(e.what());
+         }
 --- a/hooks/odyssey/odyssey_shadow.inc
 +++ b/hooks/odyssey/odyssey_shadow.inc
 @@ -1,4 +1,5 @@
@@ -97,7 +138,7 @@
              for(auto &r:receipts)check(device->CreateBuffer(&b,nullptr,&r.data),"receipt");
 --- /dev/null
 +++ b/hooks/odyssey/proof.inc
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,161 @@
 +// One terminal swapchain lifetime. Destruction or resize ends recording.
 +struct Proof {
 +    static constexpr unsigned capacity=8;
@@ -113,6 +154,8 @@
 +    uint64_t recorded{},generation{},first{},last{};
 +    bool pixels{},wasNative{},active{};
 +    void setup(ID3D11Device *d){
++        uavSlots=d->GetFeatureLevel()>=D3D_FEATURE_LEVEL_11_1?
++            D3D11_1_UAV_SLOT_COUNT:D3D11_PS_CS_UAV_REGISTER_COUNT;
 +        D3D11_TEXTURE2D_DESC t{};
 +        t.Width=1920;t.Height=1080;t.ArraySize=t.MipLevels=t.SampleDesc.Count=1;
 +        t.Format=DXGI_FORMAT_R8G8B8A8_UNORM;t.BindFlags=D3D11_BIND_RENDER_TARGET;
@@ -129,13 +172,64 @@
 +            for(auto &p:s.planes)check(d->CreateTexture2D(&t,nullptr,&p),"RGBA staging");
 +        }
 +    }
++    // Only the verified single-sample, opaque SDR overwrite can use default
++    // blending for both outputs. Never change RT0 to obtain a diagnostic stamp.
++    ComPtr<ID3D11BlendState> previous;
++    FLOAT factors[4]{};
++    UINT mask{};
++    bool reported{};
++    UINT uavSlots{};
++    bool prepare(ID3D11DeviceContext *ctx,uint64_t epoch){
++        // RTV1 would displace a pixel UAV. Do not disturb any output UAV
++        // or its hidden counter, even for the separate reference draw.
++        ID3D11UnorderedAccessView *bound[D3D11_1_UAV_SLOT_COUNT]{};
++        ctx->OMGetRenderTargetsAndUnorderedAccessViews(0,nullptr,nullptr,1,uavSlots-1,bound);
++        bool conflict=false;
++        for(UINT n=0;n<uavSlots-1;n++)if(bound[n]){
++            bound[n]->Release();
++            conflict=true;
++        }
++        if(conflict){log("proof output UAV conflict");return false;}
++        previous.Reset();
++        ctx->OMGetBlendState(&previous,factors,&mask);
++        D3D11_BLEND_DESC1 desc{};
++        desc.RenderTarget[0].RenderTargetWriteMask=D3D11_COLOR_WRITE_ENABLE_ALL;
++        if(previous){
++            ComPtr<ID3D11BlendState1> state;
++            if(FAILED(previous->QueryInterface(IID_ID3D11BlendState1,
++                      reinterpret_cast<void **>(state.GetAddressOf())))){
++                previous.Reset();
++                return false;
++            }
++            state->GetDesc1(&desc);
++        }
++        const auto &color=desc.RenderTarget[0];
++        const auto &tag=desc.RenderTarget[desc.IndependentBlendEnable?1:0];
++        bool ok=(mask&1) && !desc.AlphaToCoverageEnable && !color.BlendEnable &&
++            !color.LogicOpEnable && color.RenderTargetWriteMask==D3D11_COLOR_WRITE_ENABLE_ALL;
++        if(!reported || !ok){
++            char msg[240];
++            std::snprintf(msg,sizeof(msg),
++                "proof blend epoch=%llu independent=%d a2c=%d samples=%08x rt0=%u/%d/%d rt1=%u/%d/%d eligible=%d",
++                epoch,int(desc.IndependentBlendEnable),int(desc.AlphaToCoverageEnable),mask,
++                unsigned(color.RenderTargetWriteMask),int(color.BlendEnable),int(color.LogicOpEnable),
++                unsigned(tag.RenderTargetWriteMask),int(tag.BlendEnable),int(tag.LogicOpEnable),int(ok));
++            log(msg);
++            reported=true;
++        }
++        if(!ok)previous.Reset();
++        return ok;
++    }
 +    void begin(ID3D11DeviceContext *ctx,ID3D11RenderTargetView *rt,uint64_t epoch){
++        if(previous)ctx->OMSetBlendState(nullptr,factors,mask);
 +        ID3D11RenderTargetView *targets[]={rt,tagRT.Get()};
 +        ctx->OMSetRenderTargets(2,targets,nullptr);
 +    }
 +    void end(ID3D11DeviceContext *ctx,ID3D11RenderTargetView *rt,ID3D11Buffer *flag,
 +             ID3D11Resource *back,ID3D11Resource *hud,uint64_t epoch){
 +        ctx->OMSetRenderTargets(1,&rt,nullptr);
++        if(previous)ctx->OMSetBlendState(previous.Get(),factors,mask);
++        previous.Reset();
 +        auto &s=slots[(head+pending)%capacity];
 +        D3D11_BOX box{960,540,0,961,541,1};
 +        ctx->CopySubresourceRegion(s.stamp.Get(),0,0,0,0,tags.Get(),0,&box);
