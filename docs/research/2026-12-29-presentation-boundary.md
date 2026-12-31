@@ -447,6 +447,13 @@ pinned file checks passed; no relaunch or performance measurement followed.
 A subjective report of smooth gameplay does not establish a MetalFX benefit,
 and frame generation remains outside this temporal-only test.
 
+All eight trace tables exported successfully. The archived trace contains 592
+requests and 592 handlers; 580 requests meet the preliminary independent
+commit, encoder, GPU submission and IOSurface check. The full command linker
+rejects an unverified GPU command or IOSurface write, and the independent
+strict display inspector rejects the failed foreground window check. These
+partial event counts are not verified displayed frames or FPS.
+
 Next reproduce the zero first-HOLD stamp using the actual consumer path in a
 game-free control. Check MRT1 coverage, write masks and effective binding,
 deferred execution ordering, staging slot and copy/readback identity against
