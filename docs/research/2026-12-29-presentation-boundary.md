@@ -288,3 +288,130 @@ prevent full-stream acceptance. Two requests followed the final swap. The diagno
 helper isolated three sections of 2, 57 and 61 strict matches. Retain the failed
 whole-trace result. These sections establish a local unarmed display control only.
 The planned stop and stock audit succeeded.
+
+## December 31 · From the consumer to a drawable
+
+**Gameplay delivery remains unverified.** The bounded diagnostic connected all
+67 traced requests in a windowed control to a consumer decision, Metal command,
+GPU submission, IOSurface and successful drawable callback. The OS composited the
+window. The one Odyssey launch ended during startup before arming. Neither run
+establishes direct gameplay delivery or performance.
+
+### What the archived trace explains
+
+All 126 native05 requests had one matching IOSurface write and GPU submission.
+Only 97 had a matching application command submission row. The Metal object
+table had 126 command labels, all generic. None identified a consumer.
+Request 2 targeted frame 6 on surface 45. The next displayed frame was 7 on
+surface 215. Two handlers arrived 4,333 ns apart with statuses 3 and 2. There
+is no independent drawable key for that earlier run. The second handler in
+interval 60 preceded interval 61 by 845,125 ns. Keep both in 60. Requests 124
+and 125 followed the last swap. The 120 local control matches remain unchanged.
+The entire trace still fails.
+
+### Reproduce the offline checks
+
+Use a Python environment with NumPy. From the research checkout run
+
+```sh
+python3 -B -m unittest discover -s tools/temporal -v
+git diff --check 8177526 HEAD
+```
+
+The [consumer patch](../../tools/temporal/odyssey-consumer.patch) targets the
+public hook at `b8d66beb2becbae445b594935bbcdf292e64c0d7`. In a disposable
+checkout of that revision, use `git apply --check` and `git apply` with the
+absolute path to the patch. Follow that revision's `docs/community.md` for the
+hook build. A fresh application reproduced the same hook sources and compiled.
+Record the binary hash separately for each build. This diagnostic is expensive.
+
+1. The actual consumer pixel shader writes a second RGBA8 target. RGB packs
+   the 24-bit epoch, low byte first. Alpha encodes native (1) or reconstructed
+   (2). The observer reads the center pixel and copies the GPU ticket before
+   invalidation. It never uses producer counts to select the source.
+2. An eight-slot nonblocking ring retains ordered evidence. One stream lifetime
+   starts with its first recorded epoch as generation. Resize or destruction
+   retires it. The observer limits pixel controls to the first 720 epochs and
+   saves up to 12 sets on initial sampling and source changes. The four packed
+   1920 × 1080 RGBA8 files in order are the immediate composite, pre-effect
+   back buffer, original shader control and HUD. Use `verify_pixels` on matched
+   sets. Require opaque UI coverage, exact alpha, identical native fallback
+   and no unexplained later change. Inspect partial transparency separately.
+   A center stamp cannot prove full-frame pixel correctness.
+3. At Present the hook attaches four uint64 values to the native swapchain
+   using the GUID in `proof.inc`. The values are generation, epoch, next DXGI
+   serial and resource identity. The private lab observer checks the serial
+   and back buffer against the actual non-spatial Present, carries them through
+   deferred encoding and labels that exact command buffer twice. First it
+   records `MS31-G-E-S-R`, then `MS31-G-E-D` with drawable ID D. Both labels
+   must have the same object ID and GPU frame. Capture actual command completion
+   and the displayed time from the drawable's presented handler.
+4. The private observer and runtime are excluded from this branch. Stock DXMT
+   alone does not emit these diagnostic records. For an independent observer,
+   use these whitespace-delimited records with decimal identifiers, host seconds
+   for time and a separate log for consumer rows. Keep traces and logs private.
+
+```text
+MS31 consumer G E S R stamp choice ticketEpoch flags groups
+MS31 request pid G E S R D
+MS31 complete pid G E D commandBufferStatus
+MS31 shown pid G E D presentedTime
+```
+
+### Acceptance procedure
+
+Keep the original foreground, module hash, single PID, swapchain, display and
+geometry checks. Export each table from the same Metal System Trace run to
+`<schema>.xml`. Keep rejected captures intact.
+
+| Evidence | Schemas |
+| --- | --- |
+| Requests, callbacks and displays | ca-client-present-request, ca-client-presented-handler, displayed-surfaces-interval |
+| Command and frame | metal-gpu-intervals, metal-object-label, metal-application-command-buffer-submissions |
+| GPU write | metal-io-surface-access, metal-gpu-submission-to-command-buffer-id |
+
+Use the PID-filtered input tuples defined by `display_trace.direct_intervals`.
+Read direct display frame and application surface from the displayed label.
+Reject mixed or composited displays, missing samples, and unsupported paths.
+The following fragment runs with those checked inputs from `tools/temporal`.
+
+```python
+from command_trace import records, command_tables, link
+from attribution import attribute
+
+log = records(lines, pid)
+tables = command_tables(directory, pid, requests)
+consumers, presents, writes = link(log, pid=pid, requests=requests,
+                                   frames=frames, **tables)
+result = attribute(pid=pid, generation=generation, requests=requests,
+                   frames=frames, displays=displays, handlers=handlers,
+                   consumers=consumers, presents=presents, writes=writes)
+```
+
+The full gate additionally requires equal stream lengths, unique writes,
+continuous epochs and serials, stable resource identity, completion status 4,
+handler status 2 and the existing callback clock checks. Run `anomalies` for
+diagnosis only. Never shift a handler into another interval or discard a
+failed boundary to obtain a pass.
+
+### Results and next step
+
+The isolated ARM64EC diagnostic build retained the pinned NGX DLL. All 49
+files in the 12-frame replay matched the bundled reference. A separate
+180-present window test exercised native, reconstructed and camera-rejected
+tickets. The 67 requests within its trace comprised 45 native and 22
+reconstructed decisions. Both command labels, encoder and submission IDs,
+surface, callback ID and positive time matched throughout. The test uses
+synthetic inputs. It does not measure live image quality.
+
+Camera06 reached swapchain creation and resize. The isolated Windows Steam
+client had already exited with code 1. The tracked game produced a dump with
+zero exception code and address. The earlier access violation was in another
+process. The same D3D11CoreCreateDevice warning appeared in successful Camera05.
+Causation is unresolved. The probe remained disarmed, zero packets were
+captured, and stock restoration and all 60 pins passed.
+
+Next isolate client startup and module routing with the observer disarmed.
+Capture exit status and module identity separately for client and game before
+another authorized gameplay run. Keep timing comparisons closed until full
+direct delivery and live transition pixel controls both pass.
