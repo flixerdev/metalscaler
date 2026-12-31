@@ -415,3 +415,43 @@ Next isolate client startup and module routing with the observer disarmed.
 Capture exit status and module identity separately for client and game before
 another authorized gameplay run. Keep timing comparisons closed until full
 direct delivery and live transition pixel controls both pass.
+
+### Camera07: startup progressed, live attribution rejected (December 31)
+
+A fresh isolated runtime retained the diagnostic DXMT modules and restored
+the separate Wine fallback routing rather than duplicating the modules in both
+loader paths. The original NGX provider and add-on hashes were retained.
+The split-runtime game-free controls remained consistent (49/49 replay
+files, 180/180 synthetic choices and callbacks, 67/67 window-command links).
+These are offline controls, not evidence of live reconstruction.
+
+One explicitly authorized launch reached Discovery Tour gameplay, unlike
+Camera06. An earlier launcher process exited separately from the active game.
+The isolated Steam client remained alive through arming, then exited with code
+1 after the probe had already stopped. One changed run cannot separate the
+routing effect from an intermittent client failure.
+
+At the first native HOLD epoch (7553), the consumer's GPU choice stamp and
+ticket read back as zero. The observer rejected the selection and stopped the
+probe rather than trusting the callback or presenting an unverified result.
+The next epoch requested a history reset. Two positive presented-handler
+callbacks were recorded, but neither proves successful reconstructed output:
+one key had four records with an invalid choice, the other lacked a consumer
+record. No complete source/backbuffer/native/HUD image packets were captured.
+
+A 12-second Metal System Trace was saved for diagnostic use. The final window
+check failed after the isolated driver shut down during trace finalization;
+post-capture module and image controls were incomplete. The strict live
+attribution gate therefore remains rejected. Stock restoration and the 62
+pinned file checks passed; no relaunch or performance measurement followed.
+A subjective report of smooth gameplay does not establish a MetalFX benefit,
+and frame generation remains outside this temporal-only test.
+
+Next reproduce the zero first-HOLD stamp using the actual consumer path in a
+game-free control. Check MRT1 coverage, write masks and effective binding,
+deferred execution ordering, staging slot and copy/readback identity against
+the known synthetic success. Distinguish an unwritten tag from a stale or
+unexecuted copy; do not weaken the stamp, ticket or pixel controls. Only then
+prepare another separately authorized isolated live correctness run. Direct
+display attribution and matched live image quality remain prerequisites for
+performance claims.
