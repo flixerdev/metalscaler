@@ -1,0 +1,114 @@
+--- a/hooks/odyssey/live-gate.inc
++++ b/hooks/odyssey/live-gate.inc
+@@ -163,7 +163,7 @@
+         for(unsigned i=0;i<8;i++)if(targets[i]){if(i)single=false;targets[i]->Release();}
+         if(!single){reason=11;return false;}
+         if(!proof.prepare(ctx,epoch)){failed=true;reason=12;return false;}
+-        proof.pixels=proof.saved<12 && epoch-activation<=720;
++        proof.pixels=proof.saved<12 && epoch-activation<=8;
+         if(proof.pixels){
+             ctx->OMSetRenderTargets(1,proof.nativeRT.GetAddressOf(),nullptr);
+             ctx->Draw(vertices,first);
+--- a/hooks/odyssey/odyssey.cpp
++++ b/hooks/odyssey/odyssey.cpp
+@@ -450,6 +450,28 @@
+             if(shadow.stopped)return;
+             if(shadow.failed)throw std::runtime_error("diagnostic failed");
+             auto &proof=shadow.proof;
++            const auto mode=shadow.pair.mode(epoch-1);
++            if(mode){
++                auto *chain=reinterpret_cast<IDXGISwapChain *>(swap->get_native());
++                if(ctx!=shadow.captureOwner.Get() || shadow.stream!=chain ||
++                   (mode==2)!=shadow.armed || (mode==2)!=bool(proof.recorded))
++                    throw std::runtime_error("pair phase mismatch");
++                LARGE_INTEGER now{};
++                if(!QueryPerformanceCounter(&now) || !shadow.frequency.QuadPart)
++                    throw std::runtime_error("pair clock");
++                char line[180];
++                std::snprintf(line,sizeof(line),"PAIR09 %llu %u %lld %lld",
++                              epoch-1,mode,now.QuadPart,shadow.frequency.QuadPart);
++                log(line);
++                if(mode==1){
++                    refreshStream(chain,ctx);
++                    ComPtr<ID3D11Texture2D> back;
++                    check(chain->GetBuffer(0,IID_ID3D11Texture2D,(void**)back.GetAddressOf()),"native buffer");
++                    if(!back || shadow.expectedRT!=uintptr_t(static_cast<ID3D11Resource*>(back.Get())))
++                        throw std::runtime_error("pair target changed");
++                    proof.identify(chain,back.Get(),epoch-1);
++                }
++            }
+             if(proof.recorded){
+                 auto *chain=reinterpret_cast<IDXGISwapChain *>(swap->get_native());
+                 refreshStream(chain,ctx);
+@@ -462,7 +484,11 @@
+                 if(proof.pending && ctx==shadow.captureOwner.Get())proof.drain(ctx);
+             }
+             shadow.tick(ctx,epoch-1,order);
+-            if(shadow.armed && !streamOwner.bind(swap))return;
++            if(shadow.pair.start && !streamOwner.bind(swap))throw std::runtime_error("pair owner");
++            if(shadow.pair.start==epoch-1 && shadow.feature){
++                refreshStream(reinterpret_cast<IDXGISwapChain *>(swap->get_native()),ctx);
++                if(!shadow.expectedRT)throw std::runtime_error("pair identity");
++            }
+             tracing=shadow.armed && !shadow.stopped && !shadow.failed;
+             if(tracing && shadow.feature && shadow.captureOwner.Get()==ctx){
+                 shadow.invalidateTicket(ctx);
+--- a/hooks/odyssey/odyssey_shadow.inc
++++ b/hooks/odyssey/odyssey_shadow.inc
+@@ -1,5 +1,6 @@
+ #include "feedback.hpp"
+ #include "proof.inc"
++#include "pair.hpp"
+ static const char consumerShader[]=R"shader(// Validate scene on the GPU. Producer issues a generation once, consumer retires it.
+ Texture2D<float4> outputFX : register(t87);
+ StructuredBuffer<uint> status : register(t88);
+@@ -27,6 +28,7 @@
+ // delivery. Recorded inputs and the verified RT0 belong to the same epoch.
+ struct Shadow {
+     Proof proof;
++    PairWindow pair;
+     static constexpr const char *marker="C:/MetalScalerTiles/visible";
+     static constexpr bool framegen=false;
+ #ifdef MS_SCALE70
+@@ -259,9 +261,11 @@
+     unsigned skipped{};
+     void tick(ID3D11DeviceContext *ctx,uint64_t epoch,bool order){
+         if(stopped || failed)return;
+-        bool want=armed;
+-        if(epoch%8==0)want=GetFileAttributesA("C:/MetalScalerTiles/play-on")!=INVALID_FILE_ATTRIBUTES;
+-        if(!feature && !want)return;
++        const bool markerPresent=epoch%8 ||
++            GetFileAttributesA("C:/MetalScalerTiles/play-on")!=INVALID_FILE_ATTRIBUTES;
++        const bool active=pair.next(epoch,markerPresent);
++        if(!feature && !active)return;
++        const bool want=active && pair.mode(epoch+1)==2;
+         if(!feature){
+             setup(ctx);
+             proof.setup(device.Get());
+--- a/hooks/odyssey/proof.inc
++++ b/hooks/odyssey/proof.inc
+@@ -104,16 +104,19 @@
+     void submit(ID3D11DeviceContext *ctx,IDXGISwapChain *swap,ID3D11Resource *back,uint64_t epoch,bool ordered){
+         if(!ordered || !epoch || epoch>0xffffff || recorded!=epoch || pending>=capacity ||
+            (last && last+1!=epoch))throw std::runtime_error("unordered proof");
++        auto &s=slots[(head+pending)%capacity];
++        s.epoch=epoch;s.serial=identify(swap,back,epoch);s.resource=uintptr_t(back);
++        if(s.pixels)ctx->CopyResource(s.planes[1].Get(),back);
++        ++pending;last=epoch;recorded=0;
++        drain(ctx);
++    }
++    uint64_t identify(IDXGISwapChain *swap,ID3D11Resource *back,uint64_t epoch){
+         UINT n=0;check(swap->GetLastPresentCount(&n),"serial");
+         if(!generation)generation=epoch;
+         uint64_t mark[]={generation,epoch,uint64_t(n)+1,uintptr_t(back)};
+         constexpr GUID key={0x71a1b6c3,0x985e,0x4ab3,{0x81,0xa0,0x99,0x21,0x38,0x0c,0x7d,0x41}};
+         check(swap->SetPrivateData(key,sizeof(mark),mark),"presentation identity");
+-        auto &s=slots[(head+pending)%capacity];
+-        s.epoch=epoch;s.serial=mark[2];s.resource=mark[3];
+-        if(s.pixels)ctx->CopyResource(s.planes[1].Get(),back);
+-        ++pending;last=epoch;recorded=0;
+-        drain(ctx);
++        return mark[2];
+     }
+     static bool read(ID3D11DeviceContext *ctx,ID3D11Resource *r,UINT *out,size_t bytes){
+         D3D11_MAPPED_SUBRESOURCE m{};
