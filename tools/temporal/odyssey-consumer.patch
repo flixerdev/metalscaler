@@ -1,0 +1,208 @@
+--- a/hooks/odyssey/live-gate.inc
++++ b/hooks/odyssey/live-gate.inc
+@@ -147,6 +147,22 @@
+         if(FAILED(device->CreateBuffer(&b,&init,&ticket))){reason=8;return bool(0);}
+         ID3D11ShaderResourceView* extra[]={fxView.Get(),statusView.Get()};
+         ID3D11ShaderResourceView* restore[]={oldFX.Get(),oldProof.Get()};
++        // Preserve the original shader as the same-epoch native control.
++        if(proof.pending>=Proof::capacity || proof.recorded || epoch>0xffffff){reason=9;return false;}
++        ComPtr<ID3D11Resource> hudResource;
++        ui->GetResource(&hudResource);
++        if(!hudResource){reason=10;return false;}
++        ID3D11RenderTargetView *targets[8]{};
++        ctx->OMGetRenderTargets(8,targets,nullptr);
++        bool single=targets[0]==rt.Get();
++        for(unsigned i=0;i<8;i++)if(targets[i]){if(i)single=false;targets[i]->Release();}
++        if(!single){reason=11;return false;}
++        proof.pixels=proof.saved<12 && epoch-activation<=720;
++        if(proof.pixels){
++            ctx->OMSetRenderTargets(1,proof.nativeRT.GetAddressOf(),nullptr);
++            ctx->Draw(vertices,first);
++        }
++        proof.begin(ctx,rt.Get(),epoch);
+         ctx->PSSetShaderResources(87,2,extra);
+         ctx->PSSetConstantBuffers(13,1,ticket.GetAddressOf());
+         ctx->PSSetShader(consumer.Get(),nullptr,0);
+@@ -154,6 +170,7 @@
+         ctx->PSSetShader(stock.Get(),nullptr,0);
+         ctx->PSSetConstantBuffers(13,1,old.GetAddressOf());
+         ctx->PSSetShaderResources(87,2,restore);
++        proof.end(ctx,rt.Get(),flag.Get(),res.Get(),hudResource.Get(),epoch);
+         invalidateTicket(ctx);
+         selected=epoch;
+         return true;
+--- a/hooks/odyssey/odyssey.cpp
++++ b/hooks/odyssey/odyssey.cpp
+@@ -446,6 +446,18 @@
+         std::lock_guard scoped(shadow.guard);
+         try {
+             if(!streamOwner.accepts(swap))return;
++            auto &proof=shadow.proof;
++            if(proof.recorded){
++                auto *chain=reinterpret_cast<IDXGISwapChain *>(swap->get_native());
++                refreshStream(chain,ctx);
++                proof.submit(ctx,chain,shadow.sdrResource.Get(),epoch-1,
++                    order && !shadow.failed && !shadow.stopped && shadow.stream==chain &&
++                    shadow.expectedRT && shadow.expectedRT==uintptr_t(shadow.sdrResource.Get()) &&
++                    shadow.sdrDone==epoch-1 && shadow.selected==epoch-1);
++            } else {
++                if(proof.last && shadow.armed)throw std::runtime_error("consumer gap");
++                if(proof.pending && ctx==shadow.captureOwner.Get())proof.drain(ctx);
++            }
+             shadow.tick(ctx,epoch-1,order);
+             if(shadow.armed && !streamOwner.bind(swap))return;
+             tracing=shadow.armed && !shadow.stopped && !shadow.failed;
+--- a/hooks/odyssey/odyssey_shadow.inc
++++ b/hooks/odyssey/odyssey_shadow.inc
+@@ -1,4 +1,5 @@
+ #include "feedback.hpp"
++#include "proof.inc"
+ static const char consumerShader[]=R"shader(// Validate scene on the GPU. Producer issues a generation once, consumer retires it.
+ Texture2D<float4> outputFX : register(t87);
+ StructuredBuffer<uint> status : register(t88);
+@@ -7,21 +8,25 @@
+ SamplerState linearClamp : register(s2);
+ cbuffer UI : register(b6) { float brightness; };
+ cbuffer Generation : register(b13) { uint generation; };
+-float4 composite(float4 pos:SV_Position,float2 uv:TEXCOORD0):SV_Target {
++float4 composite(float4 pos:SV_Position,float2 uv:TEXCOORD0,out float4 stamp:SV_Target1):SV_Target {
+     float4 native=scene.Sample(linearClamp,uv);
+     float4 ui=hud.Sample(linearClamp,uv);
++    uint pick=1;
+     if(generation!=0 && status[2]==generation && !status[0] && status[1]==16200) {
++        pick=2;
+         float3 c=saturate(outputFX.Load(int3(uint2(pos.xy),0)).rgb);
+         native.rgb=lerp(12.92*c,1.055*pow(c,1.0/2.4)-0.055,step(.0031308,c));
+     }
+     float4 result=mad(1-ui.a,native,ui);
+     result.rgb=exp2(log2(abs(result.rgb))*brightness);
++    stamp=float4(generation&255,(generation>>8)&255,(generation>>16)&255,pick)/255.0;
+     return result;
+ }
+ )shader";
+ // Only "visible" selects replacement. An optional "arm" burst samples before
+ // delivery. Recorded inputs and the verified RT0 belong to the same epoch.
+ struct Shadow {
++    Proof proof;
+     static constexpr const char *marker="C:/MetalScalerTiles/visible";
+     static constexpr bool framegen=false;
+ #ifdef MS_SCALE70
+@@ -259,6 +264,7 @@
+         if(!feature && !want)return;
+         if(!feature){
+             setup(ctx);
++            proof.setup(device.Get());
+             start(ctx);
+             D3D11_BUFFER_DESC b{};b.ByteWidth=68;b.Usage=D3D11_USAGE_STAGING;b.CPUAccessFlags=D3D11_CPU_ACCESS_READ;
+             for(auto &r:receipts)check(device->CreateBuffer(&b,nullptr,&r.data),"receipt");
+--- /dev/null
++++ b/hooks/odyssey/proof.inc
+@@ -0,0 +1,108 @@
++// One terminal swapchain lifetime. Destruction or resize ends recording.
++struct Proof {
++    static constexpr unsigned capacity=8;
++    struct Slot {
++        ComPtr<ID3D11Texture2D> stamp, planes[4];
++        ComPtr<ID3D11Buffer> ticket;
++        uint64_t epoch{},serial{},resource{};
++        bool pixels{};
++    } slots[capacity];
++    ComPtr<ID3D11Texture2D> tags, reference;
++    ComPtr<ID3D11RenderTargetView> tagRT,nativeRT;
++    unsigned head{},pending{},saved{},samples{};
++    uint64_t recorded{},generation{},first{},last{};
++    bool pixels{},wasNative{},active{};
++    void setup(ID3D11Device *d){
++        D3D11_TEXTURE2D_DESC t{};
++        t.Width=1920;t.Height=1080;t.ArraySize=t.MipLevels=t.SampleDesc.Count=1;
++        t.Format=DXGI_FORMAT_R8G8B8A8_UNORM;t.BindFlags=D3D11_BIND_RENDER_TARGET;
++        check(d->CreateTexture2D(&t,nullptr,&tags),"tags");
++        check(d->CreateTexture2D(&t,nullptr,&reference),"native control");
++        check(d->CreateRenderTargetView(tags.Get(),nullptr,&tagRT),"tags RTV");
++        check(d->CreateRenderTargetView(reference.Get(),nullptr,&nativeRT),"native RTV");
++        t.BindFlags=0;t.Usage=D3D11_USAGE_STAGING;t.CPUAccessFlags=D3D11_CPU_ACCESS_READ;
++        D3D11_BUFFER_DESC b{};b.ByteWidth=68;b.Usage=D3D11_USAGE_STAGING;b.CPUAccessFlags=D3D11_CPU_ACCESS_READ;
++        for(auto &s:slots){
++            auto small=t;small.Width=small.Height=1;
++            check(d->CreateTexture2D(&small,nullptr,&s.stamp),"tag staging");
++            check(d->CreateBuffer(&b,nullptr,&s.ticket),"ticket staging");
++            for(auto &p:s.planes)check(d->CreateTexture2D(&t,nullptr,&p),"RGBA staging");
++        }
++    }
++    void begin(ID3D11DeviceContext *ctx,ID3D11RenderTargetView *rt,uint64_t epoch){
++        ID3D11RenderTargetView *targets[]={rt,tagRT.Get()};
++        ctx->OMSetRenderTargets(2,targets,nullptr);
++    }
++    void end(ID3D11DeviceContext *ctx,ID3D11RenderTargetView *rt,ID3D11Buffer *flag,
++             ID3D11Resource *back,ID3D11Resource *hud,uint64_t epoch){
++        ctx->OMSetRenderTargets(1,&rt,nullptr);
++        auto &s=slots[(head+pending)%capacity];
++        D3D11_BOX box{960,540,0,961,541,1};
++        ctx->CopySubresourceRegion(s.stamp.Get(),0,0,0,0,tags.Get(),0,&box);
++        ctx->CopyResource(s.ticket.Get(),flag);
++        s.pixels=pixels;
++        if(pixels){
++            ctx->CopyResource(s.planes[0].Get(),back);
++            ctx->CopyResource(s.planes[2].Get(),reference.Get());
++            ctx->CopyResource(s.planes[3].Get(),hud);
++        }
++        recorded=epoch;
++    }
++    void submit(ID3D11DeviceContext *ctx,IDXGISwapChain *swap,ID3D11Resource *back,uint64_t epoch,bool ordered){
++        if(!ordered || !epoch || epoch>0xffffff || recorded!=epoch || pending>=capacity ||
++           (last && last+1!=epoch))throw std::runtime_error("unordered proof");
++        UINT n=0;check(swap->GetLastPresentCount(&n),"serial");
++        if(!generation)generation=epoch;
++        uint64_t mark[]={generation,epoch,uint64_t(n)+1,uintptr_t(back)};
++        constexpr GUID key={0x71a1b6c3,0x985e,0x4ab3,{0x81,0xa0,0x99,0x21,0x38,0x0c,0x7d,0x41}};
++        check(swap->SetPrivateData(key,sizeof(mark),mark),"presentation identity");
++        auto &s=slots[(head+pending)%capacity];
++        s.epoch=epoch;s.serial=mark[2];s.resource=mark[3];
++        if(s.pixels)ctx->CopyResource(s.planes[1].Get(),back);
++        ++pending;last=epoch;recorded=0;
++        drain(ctx);
++    }
++    static bool read(ID3D11DeviceContext *ctx,ID3D11Resource *r,UINT *out,size_t bytes){
++        D3D11_MAPPED_SUBRESOURCE m{};
++        auto hr=ctx->Map(r,0,D3D11_MAP_READ,D3D11_MAP_FLAG_DO_NOT_WAIT,&m);
++        if(hr==DXGI_ERROR_WAS_STILL_DRAWING)return false;
++        check(hr,"consumer readback");
++        std::memcpy(out,m.pData,bytes);
++        ctx->Unmap(r,0);
++        return true;
++    }
++    void save(ID3D11DeviceContext *ctx,Slot &s){
++        for(int i=0;i<4;i++){
++            D3D11_MAPPED_SUBRESOURCE m{};
++            check(ctx->Map(s.planes[i].Get(),0,D3D11_MAP_READ,D3D11_MAP_FLAG_DO_NOT_WAIT,&m),"pixel readiness");
++            char name[128];std::snprintf(name,sizeof(name),"C:/MetalScalerTiles/proof-%llu-%d.rgba",s.epoch,i);
++            HANDLE f=CreateFileA(name,GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
++            bool ok=f!=INVALID_HANDLE_VALUE && m.RowPitch>=7680;
++            DWORD wrote=0;
++            for(int y=0;y<1080 && ok;y++)
++                ok=WriteFile(f,static_cast<char*>(m.pData)+m.RowPitch*y,7680,&wrote,nullptr) && wrote==7680;
++            if(f!=INVALID_HANDLE_VALUE)CloseHandle(f);
++            ctx->Unmap(s.planes[i].Get(),0);
++            if(!ok)throw std::runtime_error("pixel archive");
++        }
++        ++saved;
++    }
++    void drain(ID3D11DeviceContext *ctx){
++        while(pending){
++            auto &s=slots[head];
++            UINT tag=0,t[3]{},ready=0;
++            if((s.pixels && !read(ctx,s.planes[1].Get(),&ready,4)) ||
++               !read(ctx,s.stamp.Get(),&tag,4) || !read(ctx,s.ticket.Get(),t,12))break;
++            unsigned choice=tag>>24;
++            char line[256];
++            std::snprintf(line,sizeof(line),"MS31 consumer %llu %llu %llu %llu %u %u %u %u %u",
++                generation,s.epoch,s.serial,s.resource,tag&0xffffff,choice,t[2],t[0],t[1]);log(line);
++            if((tag&0xffffff)!=s.epoch || (t[2] && t[2]!=s.epoch) ||
++               choice!=((t[2]==s.epoch && !t[0] && t[1]==16200)?2u:1u))
++                throw std::runtime_error("stale or invalid GPU selection");
++            if(s.pixels && saved<12 && (samples++==0 || (choice==1)!=wasNative))save(ctx,s);
++            wasNative=choice==1;
++            --pending;head=(head+1)%capacity;
++        }
++    }
++};

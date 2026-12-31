@@ -8,6 +8,7 @@ class CommandTrace(unittest.TestCase):
                     'MS31 complete 42 7 30 51 4', 'log | MS31 consumer 7 30 101 9 30 1 0 0 0']
         self.inputs = dict(pid=42, requests=[(9,21,8)], frames={21:{1}},
                            labels={21:[(1,'Committed "MS31-7-30-101-9" with 2 encoders')]},
+                           objects={21:[(1,'MS31-7-30-101-9'),(1,'MS31-7-30-51')]},
                            accesses={21:[(71,81,8)]}, submissions={(21,71,81):1})
 
     def test_keyed_logs_and_surface(self):
@@ -24,3 +25,14 @@ class CommandTrace(unittest.TestCase):
                     ('labels',{21:[(1,'Committed "MS31-7-30-102-9" with 2 encoders')]})):
             with self.assertRaises(ValueError):
                 link(records(self.log,42), **{**self.inputs,k:v})
+
+    def test_require_both_command_object_labels(self):
+        for labels in [[], [(1,'MS31-7-30-101-9')],
+                       [(1,'MS31-7-30-101-9'),(1,'MS31-7-30-50')],
+                       [(1,'MS31-7-30-101-9'),(2,'MS31-7-30-51')]]:
+            with self.assertRaises(ValueError):
+                link(records(self.log,42), **{**self.inputs,'objects':{21:labels}})
+
+    def test_unexplained_second_writer(self):
+        with self.assertRaises(ValueError):
+            link(records(self.log,42), **{**self.inputs,'accesses':{21:[(71,81,8)],22:[(72,82,8)]}})

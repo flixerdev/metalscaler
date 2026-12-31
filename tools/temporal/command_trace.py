@@ -30,8 +30,10 @@ def records(lines, pid):
     return dict(by_key)
 
 
-def link(log, *, pid, requests, frames, labels, accesses, submissions):
+def link(log, *, pid, requests, frames, labels, objects, accesses, submissions):
     """Match by observed IDs. Callback order and surface reuse are immaterial."""
+    if not requests or set(accesses) != {q[1] for q in requests}:
+        raise ValueError("Unexplained drawable writer or missing request")
     consumers, presents, writes = [], [], []
     for _, command, surface in requests:
         if len(labels.get(command, [])) != 1 or len(accesses.get(command, [])) != 1:
@@ -47,6 +49,10 @@ def link(log, *, pid, requests, frames, labels, accesses, submissions):
         if set(r) != {'request', 'consumer', 'complete', 'shown'}:
             raise ValueError("Missing consumer or drawable callback")
         drawable, seconds = r['shown']
+        expected = [(frame, f'MS31-{gen}-{epoch}-{serial}-{resource}'),
+                    (frame, f'MS31-{gen}-{epoch}-{drawable}')]
+        if objects.get(command) != expected:
+            raise ValueError("Missing or conflicting Metal object labels")
         if (r['request'] != (serial, resource, drawable) or r['complete'][0] != drawable or
                 r['consumer'][:4] != (gen, epoch, serial, resource)):
             raise ValueError("Resource, epoch or drawable mismatch")
@@ -77,7 +83,14 @@ def table(path, name):
 def command_tables(path, pid, requests):
     commands = {q[1] for q in requests}
     labels, accesses = defaultdict(list), defaultdict(list)
+    surfaces = {q[2] for q in requests}
     submissions = Counter()
+    objects = defaultdict(list)
+    for r in table(path, 'metal-object-label'):
+        if r['pid'].text == str(pid) and r['object-type'].text == '10':
+            cmd = int(r['object-id'].text)
+            if cmd in commands:
+                objects[cmd].append((int(r['frame-number'].text), r['label'].text))
     for r in table(path, 'metal-application-command-buffer-submissions'):
         if r['process'].get('fmt') == f'wine ({pid})' and r['cmdbuffer-id'].text:
             cmd = int(r['cmdbuffer-id'].text)
@@ -87,11 +100,11 @@ def command_tables(path, pid, requests):
         if r['pid'].text != str(pid):
             continue
         cmd = int(r['cmdbuffer-id'].text)
-        if cmd in commands:
+        if cmd in commands or (r['access-type'].text == '1' and int(r['surface-id'].text) in surfaces):
             if [r[k].text for k in ('width','height','pixel-format','access-type')] != ['1920','1080','ARGB','1']:
                 raise ValueError("Unexpected drawable access")
             accesses[cmd].append(tuple(int(r[k].text) for k in ('gpu-submission-id','encoder-id','surface-id')))
     for r in table(path, 'metal-gpu-submission-to-command-buffer-id'):
         if r['pid'].text == str(pid) and r['cmdbuffer-id'].text and int(r['cmdbuffer-id'].text) in commands:
             submissions[tuple(int(r[k].text) for k in ('cmdbuffer-id','gpu-submission-id','encoder-id'))] += 1
-    return dict(labels=labels, accesses=accesses, submissions=submissions)
+    return dict(labels=labels, objects=objects, accesses=accesses, submissions=submissions)
