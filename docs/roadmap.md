@@ -6,7 +6,11 @@
 
 **Scope** — These are proposed tasks for the private D3D11/DXMT lab. Paths below are relative to the lab source or the corresponding DXMT checkout. The public repository contains the app, research scaffold and documentation. See the [handoff](handoff.md), [MFG-Unlocker source review](research/mfg-unlocker.md) and [validation plan](validation-plan.md).
 
-## Current priorities — December 29, 2026
+## January 1, 2027
+
+The [Attika test](research/2027-01-01-consumer.md) confirmed temporal selection but showed lower presentation throughput than either native TAA window. First measure the cost of the second render target and asynchronous readbacks with matched camera framing and alternating test order. Keep camera-cut pixel checks and direct display attribution open. Frame generation remains paused.
+
+## Earlier priorities — December 29, 2026
 
 Approximate engineering effort for the next phase:
 

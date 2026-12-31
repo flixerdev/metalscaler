@@ -7,13 +7,15 @@
 
 MetalScaler explores temporal image reconstruction for Direct3D 11 games running on macOS through Wine and CrossOver. It investigates how existing TAA passes can supply color, depth, motion and projection jitter to native reconstruction backends, including MetalFX Temporal and native FSR through an experimental DXMT bridge.
 
-**Current focus** — MetalFX Temporal reconstruction in Assassin’s Creed Odyssey. See the [moving camera and recovery tests](docs/research/2026-12-29-presentation-boundary.md#moving-camera-and-diagnostic-recovery).
+**January 1, 2027 · [Odyssey timing and GPU selection](docs/research/2027-01-01-consumer.md)**
+
+At 70% render scale and 1080p output, MetalFX Temporal ran at **54.3 presents/s** between two native TAA windows at **59.7 and 66.3 presents/s**. All 1,320 measured MetalFX frames selected reconstruction. The test showed no throughput gain. It measured calls to the presentation hook. Direct display timing remains unverified.
 
 [Latest research pre-release — v0.2.0-alpha.8](https://github.com/flixerdev/metalscaler/releases/tag/v0.2.0-alpha.8)
 
 [Where to contribute](#where-to-contribute) · [Backend research](#backend-and-api-research) · [Architecture](docs/architecture.md) · [Research](docs/research.md) · [Validation plan](docs/validation-plan.md) · [Roadmap](docs/roadmap.md)
 
-## Development direction — December 29, 2026
+## Development direction
 
 The goal is to make native Apple graphics reconstruction practical for Windows games on macOS, starting with Direct3D 11 through DXMT. We want a measurable improvement in the gaming experience, not simply a higher reported frame counter.
 
@@ -25,21 +27,21 @@ Stock DXMT’s NGX bridge reconstructed 12 consecutive frames inside Odyssey’s
 
 ### What reached the screen?
 
-The [presentation investigation](docs/research/2026-12-29-presentation-boundary.md) traced the scene to the game's SDR draw. The experimental add-on selects MetalFX RGB there and retains native alpha, HUD composition and game history. In a 24-frame moving-camera diagnostic, 22 frames selected reconstruction. Both injected failures matched the native image byte for byte. The current trace export lacks displayed-surface data, so a performance benefit remains unverified.
+The [presentation investigation](docs/research/2026-12-29-presentation-boundary.md) traced the scene to the game's SDR draw. The experimental add-on selects MetalFX RGB there and retains native alpha, HUD composition and game history. In a 24-frame moving-camera diagnostic, 22 frames selected reconstruction. Both injected failures matched the native image byte for byte. Later traces still lack a complete link from the GPU selection to the display.
 
 The [FG1 trace review](docs/testing/fg1-single-owner.md) records the separate frame generation checkpoint.
 
-### Latest measured results (December 29)
+### Earlier GPU measurements (December 29)
 
 <img src="assets/temporal-results-2026-12-29.svg" width="100%" alt="MetalFX GPU timings, motion reprojection error and sustained validation counters">
 
-The latest scaler median is **2.155 ms** (P95 2.403 ms, P99 2.647 ms; 323 matched parent frames), compared with 2.80 ms in the December 26 capture. These are separate experiments, not a controlled optimization comparison. The stationary trial accepted 7,101 of 7,104 produced outputs with zero rejections and three pending. Correct motion and jitter reduced median reprojection error from 15.309 to 3.544 versus zero motion across 23 adjacent pairs.
+The December 29 scaler median was **2.155 ms** (P95 2.403 ms, P99 2.647 ms; 323 matched parent frames), compared with 2.80 ms in the December 26 capture. These are separate experiments, not a controlled optimization comparison. The stationary trial accepted 7,101 of 7,104 produced outputs with zero rejections and three pending. Correct motion and jitter reduced median reprojection error from 15.309 to 3.544 versus zero motion across 23 adjacent pairs.
 
 Mean GPU activity per request was 15.621 ms native and 18.341 ms guarded MetalFX in separate uncontrolled runs. Observer receipts are not displayed frames; no new displayed FPS or latency result is available.
 
 The [standalone HUD prototype](tools/hud-prototype) uses official branding and simulated telemetry, with automated mode, position and visibility tests. It is not yet integrated into the game.
 
-[Full research results](docs/research/2026-12-29-presentation-boundary.md) · [Alpha.8 release notes](docs/releases/v0.2.0-alpha.8.md)
+[December research results](docs/research/2026-12-29-presentation-boundary.md) · [Alpha.8 release notes](docs/releases/v0.2.0-alpha.8.md)
 
 ### What success looks like
 

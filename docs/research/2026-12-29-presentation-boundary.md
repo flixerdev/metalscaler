@@ -462,3 +462,7 @@ unexecuted copy; do not weaken the stamp, ticket or pixel controls. Only then
 prepare another separately authorized isolated live correctness run. Direct
 display attribution and matched live image quality remain prerequisites for
 performance claims.
+
+### January 1 follow-up
+
+[Camera08 and Camera09](2027-01-01-consumer.md) recovered native and reconstructed GPU choices, tested camera transitions and compared three presentation windows. Direct display attribution remains open.

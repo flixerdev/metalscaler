@@ -1,6 +1,10 @@
-# MetalScaler research handoff · 28 December 2026
+# MetalScaler research handoff · January 1, 2027
 
-**Next session** — Start from the [live MetalFX shadow](research/2026-12-28-live-metalfx.md). All 12 shadow outputs matched replay with corrected jitter precision. The guarded trial issued zero writes because the SDR resource failed the back-buffer check. Log DXGI retrieval, descriptor and identity outcomes separately and find the final writer. Test partial HUD coverage, cuts and rejected evaluations before profiling. Use the [delayed launch controls](research/2026-12-27-stock-dxmt-temporal.md#delayed-launch-and-observer-controls--27-december-2026) and keep the Ubisoft overlay disabled.
+Start with the [Attika comparison and test instructions](research/2027-01-01-consumer.md). Keep the native fallback and GPU selection checks. Measure the diagnostic overhead separately before changing the reconstruction path. The earlier checkpoints below describe the evidence available on December 28.
+
+## December 28 checkpoint
+
+**Original plan** — Start from the [live MetalFX shadow](research/2026-12-28-live-metalfx.md). All 12 shadow outputs matched replay with corrected jitter precision. The guarded trial issued zero writes because the SDR resource failed the back-buffer check. Log DXGI retrieval, descriptor and identity outcomes separately and find the final writer. Test partial HUD coverage, cuts and rejected evaluations before profiling. Use the [delayed launch controls](research/2026-12-27-stock-dxmt-temporal.md#delayed-launch-and-observer-controls--27-december-2026) and keep the Ubisoft overlay disabled.
 
 Keep FG3 and FSR4 paused. The [FG1 single-owner test](testing/fg1-single-owner.md) matched 471 swaps. Delaying acquisition yielded 116/118 midpoints against 115/118 for early acquisition. Spacing remained outside the target. Keep the 1 ms reference and test request lead under pressure before changing the game host.
 
